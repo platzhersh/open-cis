@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.7.8] - 2026-12-04
+
+### Bug Fixes
+
+- **web**: Keep detail pages usable when a save fails and allow editing pre-1900 patients (#133) ([#133](https://github.com/platzhersh/open-cis/pull/133)) by @platzhersh
+
+### Testing
+
+- **web**: Add tests for VitalSignsPanel and the pages (#132) ([#132](https://github.com/platzhersh/open-cis/pull/132)) by @platzhersh
 ## [0.7.7] - 2026-12-04
 
 ### Bug Fixes
