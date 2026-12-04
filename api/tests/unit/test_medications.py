@@ -370,11 +370,11 @@ def _opt_paths() -> set[str]:
         return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
     def terms(node: ET.Element) -> dict[str, str]:
-        found = {}
+        found: dict[str, str] = {}
         for item in node.find(ns + "term_definitions") or []:
             for sub in item:
                 if sub.get("id") == "text":
-                    found[item.get("code")] = sub.text
+                    found[item.get("code") or ""] = sub.text or ""
         return found
 
     def walk(node: ET.Element, prefix: str, local: dict[str, str]) -> None:
@@ -403,6 +403,7 @@ def _opt_paths() -> set[str]:
                 walk(child, here, local)
 
     definition = root.find(ns + "definition")
+    assert definition is not None
     walk(definition, "", terms(definition))
     return out
 
