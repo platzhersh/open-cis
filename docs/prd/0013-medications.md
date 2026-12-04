@@ -11,7 +11,7 @@
 
 Let clinicians record, review and stop a patient's medication orders inside the patient context, stored as openEHR compositions in EHRBase. Medications appear as a section ("app") of the patient workspace (see the section nav on the patient page) and are checked against the patient's CAVE entries so a prescriber is warned before ordering a substance the patient is allergic to.
 
-This PRD only specifies the feature. The design questions are settled (see *Decisions*). The remaining risk is validating the generated template against a running EHRBase, which has to be done outside a sandbox.
+This PRD only specifies the feature. The design questions are settled (see *Decisions*). The remaining risks are that the OPT does not exist yet and that the FLAT paths are unverified against a running EHRBase (see *Remaining risks* and [ADR-0012](../adr/0012-medication-orders.md)).
 
 ---
 
@@ -94,8 +94,7 @@ Errors follow PRD-0008 (`PatientNotFoundError` and friends). The placeholder beh
 ### Allergy check
 
 On create, match the order against `GET /api/cave/summary/{patient_id}` (active entries only):
-1. Exact code match when both sides are coded.
-2. Otherwise case-insensitive substring match of `medication_name` against the CAVE `substance` (and the reverse). CAVE substances are mostly free text, so this fallback stays necessary even with coded orders.
+Matching is **name-based only**: CAVE substances are free text with no codes, so a code match is not possible. A case-insensitive substring match is made between the CAVE `substance` and the medication name (both directions), and also the selected code's display text. Synonyms and brand names can be missed.
 
 A match yields a warning carrying the CAVE entry and its criticality.
 - `high` criticality: **blocking until acknowledged**. The prescriber must tick an acknowledgement (`acknowledge_allergy_warning: true`) and the acknowledgement is audited.
@@ -121,7 +120,7 @@ Medications becomes the fifth section of the patient workspace (enabled in `Pati
 
 ## Implementation plan
 
-1. **Template** – generate `Open CIS - Medication List.v1.opt` with oehrpy's template generator from the CKM archetypes above, register it like the existing templates (ADR-0003, ADR-0011 change detection), record the design in an ADR.
+1. **Template** – author `Open CIS - Medication List.v1.opt` outside oehrpy (e.g. Archetype Designer) from the CKM archetypes above, check it with `oehrpy-validate-opt`, register it like the existing templates (ADR-0003, ADR-0011 change detection), record the design in an ADR.
 2. **FLAT mapping** – `api/src/medications/flat.py`, following the vaccinations layout (one module holding all paths; suffix-based reading). Resolve paths dynamically per ADR-0008/0009 rather than hard-coding where possible.
 3. **Drug lookup** – `GET /api/medications/lookup?q=` backed by the existing terminology client (ValueSet `$expand` with a text filter), returning `{system, code, display}`. Which ValueSet/code system to expand (ATC vs. SNOMED CT medicinal products) must be confirmed against `tx.fhir.ch`; the result is cached by the existing TTL cache.
 4. **Service + router** – real persistence, AQL listing, stop, allergy check, auth and audit.
@@ -141,7 +140,7 @@ Resolved in review on 2026-12-04.
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | Template ownership | Generate the OPT with oehrpy's template generator; validate against EHRBase before merge. |
+| 1 | Template ownership | The OPT is a supplied artifact. Original decision was to generate it with oehrpy, but oehrpy only parses and validates OPTs and generates builders, so it must be authored elsewhere (e.g. Archetype Designer), validated with `oehrpy-validate-opt` and against EHRBase. |
 | 2 | Composition granularity | One composition per order. |
 | 3 | Coded catalogue | Coded lookup is **in v1** (via the existing terminology module); free text stays as a fallback when nothing matches. |
 | 4 | Roles | All clinical roles (`ADMIN`, `CLINICIAN`, `NURSE`) may create and stop orders, matching CAVE. |
@@ -151,7 +150,9 @@ Resolved in review on 2026-12-04.
 ## Remaining risks
 
 - **Terminology source:** the drug ValueSet to expand on `tx.fhir.ch` (ATC vs. SNOMED CT) is unconfirmed; the public server may not expose a usable medication ValueSet, and it is a network dependency with a 5 s timeout. Fallback: free-text entry still works when the lookup fails.
-- **Template validation:** the generated template and FLAT paths are only proven once uploaded to EHRBase; this needs the Docker stack.
+- **Template missing:** no OPT exists yet, so the template is not in `REQUIRED_TEMPLATES` and the openEHR integration cannot run.
+- **Template validation:** the FLAT paths in `flat.py` are an intended layout, only proven once the OPT is uploaded to EHRBase and its web template reconciled; this needs the Docker stack.
+- **Allergy matching:** name-based only (see *Allergy check*).
 
 ---
 
