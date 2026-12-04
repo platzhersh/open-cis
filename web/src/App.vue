@@ -60,8 +60,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 <template>
   <div class="flex min-h-screen flex-col bg-background">
     <header v-if="showNav" class="border-b">
-      <div class="container flex h-16 items-center justify-between px-4">
-        <nav class="flex items-center space-x-6">
+      <div class="container flex h-16 items-center justify-between px-3 sm:px-4">
+        <nav class="flex shrink-0 items-center space-x-3 whitespace-nowrap sm:space-x-4 lg:space-x-6">
           <RouterLink
             to="/"
             class="flex items-center gap-2"
@@ -74,7 +74,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
               <path d="M50 10L80 25L50 40L20 25L50 10Z" fill="#005EB8" fill-opacity="0.8"/>
             </svg>
             <!-- Brand wordmark -->
-            <span class="text-lg tracking-tighter">
+            <span class="hidden text-lg tracking-tighter sm:inline">
               <span class="font-light">open</span><span class="font-black text-primary">cis</span>
             </span>
           </RouterLink>
@@ -100,12 +100,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
         <button
           type="button"
           data-test="open-patient-search"
-          class="hidden h-9 w-72 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted md:flex"
+          class="mx-4 hidden h-9 min-w-0 max-w-72 flex-1 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted md:flex"
           @click="patientContext.searchOpen = true"
         >
           <Search :size="14" />
-          <span class="flex-1 text-left">Find patient…</span>
-          <kbd class="rounded border bg-background px-1.5 py-0.5 font-mono text-[10px]">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+          <span class="min-w-0 flex-1 truncate whitespace-nowrap text-left">Find patient…</span>
+          <kbd class="shrink-0 whitespace-nowrap rounded border bg-background px-1.5 py-0.5 font-mono text-[10px]">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
         </button>
         <button
           type="button"
@@ -116,13 +116,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
         >
           <Search :size="18" />
         </button>
-        <div class="flex items-center gap-4">
+        <div class="flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-2 lg:gap-4">
           <!-- User info + role badge -->
           <div v-if="auth.user" class="flex items-center gap-2">
-            <span class="text-sm text-muted-foreground hidden sm:inline">
+            <span class="hidden text-sm text-muted-foreground lg:inline">
               {{ auth.user.name }}
             </span>
-            <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">
+            <span class="hidden items-center rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground sm:inline-flex">
               {{ auth.user.role }}
             </span>
           </div>
@@ -135,16 +135,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
             <Sun v-if="isDark" :size="18" />
             <Moon v-else :size="18" />
           </button>
-        <span class="text-xs text-muted-foreground/60 font-mono">v{{ version }}</span>
+        <span class="hidden font-mono text-xs text-muted-foreground/60 lg:inline">v{{ version }}</span>
         <a
           href="https://github.com/platzhersh/open-cis"
           target="_blank"
           rel="noopener noreferrer"
-          class="flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+          class="hidden items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary sm:flex"
           title="View source code on GitHub"
         >
           <Github :size="18" />
-          <span class="hidden sm:inline">Open Source</span>
+          <span class="hidden xl:inline">Open Source</span>
         </a>
         <button
           v-if="auth.isAuthenticated"
