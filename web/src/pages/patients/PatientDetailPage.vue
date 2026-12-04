@@ -9,6 +9,7 @@ import { useCaveStore } from '@/stores/cave'
 import { useAuthStore } from '@/stores/auth'
 import type { PatientUpdate } from '@/types'
 import VitalSignsPanel from '@/components/vitals/VitalSignsPanel.vue'
+import VaccinationPanel from '@/components/vaccinations/VaccinationPanel.vue'
 import CaveBanner from '@/components/cave/CaveBanner.vue'
 import CaveManagementPanel from '@/components/cave/CaveManagementPanel.vue'
 
@@ -417,6 +418,11 @@ const openDeleteDialog = () => {
           :patient-id="patientId"
           :patient-name="patientFullName"
         />
+      </div>
+
+      <!-- Vaccinations Section -->
+      <div class="rounded-lg border p-6">
+        <VaccinationPanel :patient-id="patientId" />
       </div>
 
       <!-- Clinical Data -->

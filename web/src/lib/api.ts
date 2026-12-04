@@ -42,8 +42,9 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     url += `?${searchParams.toString()}`
   }
 
+  // FormData bodies need the browser to set the multipart boundary itself
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(fetchOptions.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(fetchOptions.headers as Record<string, string>),
   }
 
@@ -99,6 +100,9 @@ export const api = {
 
   post: <T>(endpoint: string, data: unknown) =>
     request<T>(endpoint, { method: 'POST', body: JSON.stringify(data) }),
+
+  upload: <T>(endpoint: string, formData: FormData) =>
+    request<T>(endpoint, { method: 'POST', body: formData }),
 
   patch: <T>(endpoint: string, data: unknown) =>
     request<T>(endpoint, { method: 'PATCH', body: JSON.stringify(data) }),
