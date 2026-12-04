@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint",
     "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
