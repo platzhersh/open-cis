@@ -45,6 +45,8 @@ function load(): OpenPatient[] {
 export const usePatientContextStore = defineStore('patientContext', () => {
   const openPatients = ref<OpenPatient[]>(load())
   const activeId = ref<string | null>(null)
+  /** Whether the global patient search palette is open (shared by header, tabs and dashboard) */
+  const searchOpen = ref(false)
 
   const activePatient = computed(
     () => openPatients.value.find((p) => p.id === activeId.value) ?? null,
@@ -94,5 +96,5 @@ export const usePatientContextStore = defineStore('patientContext', () => {
     activeId.value = null
   }
 
-  return { openPatients, activeId, activePatient, open, setActive, close, closeAll }
+  return { openPatients, activeId, activePatient, searchOpen, open, setActive, close, closeAll }
 })
