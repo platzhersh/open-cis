@@ -8,11 +8,15 @@ import logging
 from typing import Any
 
 import httpx
+from oehrpy.client import CompositionDeletedError, EHRBaseError
 from oehrpy.client import EHRBaseClient as OehrpyClient
-from oehrpy.client import EHRBaseError
 
 from src.config import settings
-from src.errors import EHRBaseUnavailableError, EHRBaseValidationError
+from src.errors import (
+    CompositionNotFoundError,
+    EHRBaseUnavailableError,
+    EHRBaseValidationError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -138,6 +142,10 @@ class EHRBaseClient:
         client = await self._ensure_connected()
         try:
             result = await client.get_composition(ehr_id, composition_uid)
+        except CompositionDeletedError as e:
+            raise CompositionNotFoundError(
+                message=f"Composition {composition_uid} has been deleted."
+            ) from e
         except EHRBaseError as e:
             self._translate_ehrbase_error(e)
             raise
@@ -154,6 +162,10 @@ class EHRBaseClient:
         client = await self._ensure_connected()
         try:
             result = await client.get_composition(ehr_id, composition_uid, format=format)
+        except CompositionDeletedError as e:
+            raise CompositionNotFoundError(
+                message=f"Composition {composition_uid} has been deleted."
+            ) from e
         except EHRBaseError as e:
             self._translate_ehrbase_error(e)
             raise
