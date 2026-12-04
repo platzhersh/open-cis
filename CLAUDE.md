@@ -118,6 +118,15 @@ railway run python /scripts/seed_staging.py
 
 See [ADR-0005](./docs/adr/0005-synthetic-data-generation.md) for implementation details and decision rationale.
 
+#### Demo Reset (Railway)
+A cron service resets the demo daily to the dataset in `api/src/demo/seed_data.py` (wipes EHRBase via
+the Admin API and the app DB, then re-seeds through the service layer). See
+[PRD-0014](./docs/prd/0014-demo-data-reset.md) and [ADR-0012](./docs/adr/0012-daily-demo-data-reset.md).
+```bash
+# Locally (needs ADMINAPI_ACTIVE=true on EHRBase, set in docker-compose.yml)
+cd api && DEMO_RESET_ENABLED=true python -m src.demo.reset
+```
+
 ### Docker & Infrastructure
 ```bash
 # Check EHRBase status (wait 30-60s after docker compose up)
