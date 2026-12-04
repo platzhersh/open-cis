@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.10.0] - 2026-12-04
+
+### Features
+
+- **web**: Patient search and multi-patient context tabs (#147) ([#147](https://github.com/platzhersh/open-cis/pull/147)) by @platzhersh
+
+### Refactoring
+
+- **web**: Remove unreachable 'Ongoing' branch from calculateDuration (#144) ([#144](https://github.com/platzhersh/open-cis/pull/144)) by @platzhersh
 ## [0.9.1] - 2026-12-04
 
 ### Bug Fixes
