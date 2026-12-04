@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.7.7] - 2026-12-04
+
+### Bug Fixes
+
+- **web**: Fix error handling and state bugs in dialogs and panels (#131) ([#131](https://github.com/platzhersh/open-cis/pull/131)) by @platzhersh
+
+### Miscellaneous
+
+- Remove dead code, fix duplicate ADR number, enforce template validation (#126) ([#126](https://github.com/platzhersh/open-cis/pull/126)) by @platzhersh
+
+### Testing
+
+- **web**: Add frontend unit tests and drop --passWithNoTests (#128) ([#128](https://github.com/platzhersh/open-cis/pull/128)) by @platzhersh
+- **web**: Add tests for the remaining dialog components (#129) ([#129](https://github.com/platzhersh/open-cis/pull/129)) by @platzhersh
+
+### Build
+
+- **deps-dev**: Bump happy-dom from 20.8.9 to 21.0.4 in /web (#122) ([#122](https://github.com/platzhersh/open-cis/pull/122)) by @dependabot[bot]
 ## [0.7.6] - 2026-12-04
 
 ### Bug Fixes
