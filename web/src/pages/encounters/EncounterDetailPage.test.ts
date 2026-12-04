@@ -316,17 +316,32 @@ describe('EncounterDetailPage', () => {
       expect(valueOf('edit_location')).toBe('Room 4')
     })
 
-    // Same shape as the patient page: updateEncounter reports failures through the shared store
-    // error, which the page renders in place of the whole encounter view. Documents current behaviour.
-    it('currently replaces the page with the error when saving fails', async () => {
+    it('keeps the edit form, shows the error inline and allows a retry when saving fails', async () => {
       await startEdit()
-      vi.mocked(api.patch).mockRejectedValue(new Error('Version conflict'))
+      vi.mocked(api.patch).mockRejectedValueOnce(new Error('Version conflict'))
       await field('edit_location').setValue('Room 5')
       await button('Save Changes').trigger('click')
       await flushPromises()
       expect(wrapper!.text()).toContain('Version conflict')
+      expect(wrapper!.get('h1').text()).toBe('Ambulatory Encounter')
+      expect(valueOf('edit_location')).toBe('Room 5')
+
+      vi.mocked(api.patch).mockResolvedValue(encounterFixture({ location: 'Room 5' }))
+      await button('Save Changes').trigger('click')
+      await flushPromises()
       expect(wrapper!.find('#edit_location').exists()).toBe(false)
-      expect(wrapper!.find('h1').exists()).toBe(false)
+      expect(wrapper!.text()).toContain('Room 5')
+      expect(wrapper!.text()).not.toContain('Version conflict')
+    })
+
+    it('does not show the loading screen while saving', async () => {
+      await startEdit()
+      vi.mocked(api.patch).mockReturnValue(new Promise(() => {}))
+      await field('edit_location').setValue('Room 5')
+      await button('Save Changes').trigger('click')
+      await flushPromises()
+      expect(wrapper!.text()).not.toContain('Loading encounter...')
+      expect(wrapper!.find('#edit_location').exists()).toBe(true)
     })
   })
 
