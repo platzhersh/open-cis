@@ -4,6 +4,32 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.7.6] - 2026-12-04
+
+### Bug Fixes
+
+- **web**: Repair broken pnpm lockfile (#127) ([#127](https://github.com/platzhersh/open-cis/pull/127)) by @platzhersh
+
+### Documentation
+
+- Add OIDC provider health monitoring to system info (#111) ([#111](https://github.com/platzhersh/open-cis/pull/111)) by @platzhersh
+- Align README header with oehrpy style (#117) ([#117](https://github.com/platzhersh/open-cis/pull/117)) by @platzhersh
+- Add star history chart to README (#118) ([#118](https://github.com/platzhersh/open-cis/pull/118)) by @platzhersh
+- Add arc42 architecture documentation (#121) ([#121](https://github.com/platzhersh/open-cis/pull/121)) by @platzhersh
+
+### Miscellaneous
+
+- **api**: Bump oehrpy to 0.18.0 (#125) ([#125](https://github.com/platzhersh/open-cis/pull/125)) by @platzhersh
+
+### Build
+
+- **deps-dev**: Bump happy-dom from 20.0.11 to 20.8.9 in /web (#75) ([#75](https://github.com/platzhersh/open-cis/pull/75)) by @dependabot[bot]
+- **deps-dev**: Bump postcss from 8.5.6 to 8.5.23 in /web (#120) ([#120](https://github.com/platzhersh/open-cis/pull/120)) by @dependabot[bot]
+- **deps-dev**: Bump vite from 6.4.2 to 6.4.5 in /web (#123) ([#123](https://github.com/platzhersh/open-cis/pull/123)) by @dependabot[bot]
+- **deps-dev**: Bump @eslint/js from 9.39.2 to 9.39.5 in /web (#109) ([#109](https://github.com/platzhersh/open-cis/pull/109)) by @dependabot[bot]
+- **deps**: Bump actions/upload-pages-artifact from 4 to 5 (#108) ([#108](https://github.com/platzhersh/open-cis/pull/108)) by @dependabot[bot]
+- **deps-dev**: Bump vue-tsc from 2.2.12 to 3.2.6 in /web (#72) ([#72](https://github.com/platzhersh/open-cis/pull/72)) by @dependabot[bot]
+- **deps**: Bump serve from 14.2.5 to 14.2.6 in /web (#71) ([#71](https://github.com/platzhersh/open-cis/pull/71)) by @dependabot[bot]
 ## [0.7.5] - 2026-04-17
 
 ### Bug Fixes
