@@ -10,6 +10,8 @@ services:
       DB_USER_ADMIN: ehrbase_admin
       DB_PASS_ADMIN: ehrbase_admin
       SECURITY_AUTHTYPE: NONE
+      # Required by the demo reset (PRD-0013): physical EHR deletion
+      ADMINAPI_ACTIVE: "true"
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
     depends_on:
       ehrbase-db:

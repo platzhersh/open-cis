@@ -15,3 +15,4 @@ This directory contains PRDs for Open CIS features and capabilities.
 - [PRD-0009: System Info View](./0009-system-info.md) - System health diagram, registered openEHR templates, version info, and data statistics
 - [PRD-0010: oehrpy Coverage Gaps](./0010-oehrpy-coverage-gaps.md) - Uncovered openEHR use cases and planned SDK enhancements
 - [PRD-0011: Brand Kit Integration](./0011-brand-kit-integration.md) - Integration of Open CIS brand identity into the application UI
+- [PRD-0013: Daily Demo Data Reset](./0013-demo-data-reset.md) - Scheduled wipe and re-seed of the Railway demo environment

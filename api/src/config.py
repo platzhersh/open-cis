@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     terminology_cache_ttl_seconds: int = 3600
     terminology_timeout_seconds: float = 5.0
 
+    # Demo reset (PRD-0013) — must be explicitly enabled; never set in production
+    demo_reset_enabled: bool = False
+
     class Config:
         env_file = ".env"
         extra = "ignore"  # Ignore extra env vars not in Settings
