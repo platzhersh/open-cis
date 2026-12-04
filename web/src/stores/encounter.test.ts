@@ -49,6 +49,38 @@ describe('encounter store', () => {
       expect(api.get).toHaveBeenCalledWith('/api/encounters', { patient_id: 'p-1' })
     })
 
+    it('ignores a slow response from an older request (no cross-patient leak)', async () => {
+      let resolveA!: (v: Encounter[]) => void
+      vi.mocked(api.get)
+        .mockImplementationOnce(() => new Promise<Encounter[]>((r) => { resolveA = r }))
+        .mockResolvedValueOnce([encounter('b1', { patient_id: 'p-b' })])
+      const store = useEncounterStore()
+      const a = store.fetchEncounters('p-a')
+      await store.fetchEncounters('p-b')
+      resolveA([encounter('a1', { patient_id: 'p-a' })])
+      await a
+      expect(store.encounters.map((e) => e.id)).toEqual(['b1'])
+      expect(store.loading).toBe(false)
+    })
+
+    it('does not let an older failed request set the error or clear loading', async () => {
+      let rejectA!: (e: Error) => void
+      let resolveB!: (v: Encounter[]) => void
+      vi.mocked(api.get)
+        .mockImplementationOnce(() => new Promise<Encounter[]>((_, rej) => { rejectA = rej }))
+        .mockImplementationOnce(() => new Promise<Encounter[]>((r) => { resolveB = r }))
+      const store = useEncounterStore()
+      const a = store.fetchEncounters('p-a')
+      const b = store.fetchEncounters('p-b')
+      rejectA(new Error('stale'))
+      await a
+      expect(store.error).toBeNull()
+      expect(store.loading).toBe(true)
+      resolveB([])
+      await b
+      expect(store.loading).toBe(false)
+    })
+
     it('records the error and resets loading on failure', async () => {
       vi.mocked(api.get).mockRejectedValue(new Error('boom'))
       const store = useEncounterStore()
