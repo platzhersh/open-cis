@@ -1,16 +1,20 @@
 """Map medication orders ↔ FLAT compositions for "Open CIS - Medication List.v1".
 
-Model (PRD-0013): one COMPOSITION per order holding an
-``openEHR-EHR-INSTRUCTION.medication_order.v3`` activity. Stopping an order commits a
-new version of the same composition with ``order_status`` = ``stopped``.
+Model (PRD-0013, ADR-0012): one COMPOSITION per order holding an
+``openEHR-EHR-INSTRUCTION.medication_order.v3`` activity. The template is assembled from CKM
+archetypes by ``scripts/build_medication_opt.py`` (see ``api/templates``).
 
-NOTE: The FLAT ids below are the *intended* template layout. The .opt is not in the
-repository yet, so they MUST be checked against the template's web template
-(``GET /api/system/...`` / ``ehrbase_client.get_web_template``) once it is uploaded;
-all ids live in ``_KEYS`` so a correction is a one-place change. Parsing back is
-suffix-based, so it tolerates a different path prefix. Per the FLAT rules in CLAUDE.md:
-DV_TEXT / DV_DATE_TIME use the bare path (no ``|value``), DV_CODED_TEXT uses
-``|code`` / ``|value`` / ``|terminology``, DV_QUANTITY uses ``|magnitude`` / ``|unit``.
+The ids below follow EHRBase's naming rule (snake_case of the node's English text) applied to
+that OPT. They have NOT been checked against EHRBase's web template yet; all ids live in
+``_KEYS`` so a correction is a one-place change. Parsing is suffix-based so it tolerates a
+different prefix. Per the FLAT rules in CLAUDE.md: DV_TEXT / DV_DATE_TIME use the bare path
+(no ``|value``), DV_CODED_TEXT uses ``|code`` / ``|value`` / ``|terminology``, DV_QUANTITY uses
+``|magnitude`` / ``|unit``.
+
+Where the archetype has no native slot, the mapping is:
+- status: not stored. An order is *stopped* when it carries a stop criterion (the reason).
+- stop time: overwrites the order stop date/time (the planned end is not kept separately).
+- encounter link: ``order_identifier`` (DV_IDENTIFIER) of type ``encounter``.
 """
 
 from datetime import date
@@ -25,20 +29,23 @@ from src.medications.schemas import (
 
 MEDICATION_TEMPLATE_ID = "Open CIS - Medication List.v1"
 ROOT = "medication_list"
-ORDER = f"{ROOT}/medication_order:0/order:0"
+INSTRUCTION = f"{ROOT}/medication_order:0"
+ORDER = f"{INSTRUCTION}/order:0"
+DIRECTION = f"{ORDER}/therapeutic_direction:0"
+DOSAGE = f"{DIRECTION}/dosage:0"
+
+ENCOUNTER_IDENTIFIER_TYPE = "encounter"
 
 _KEYS = {
-    "medicine": "medicine",
-    "dose": "dose_amount",
-    "frequency": "timing",
-    "route": "route",
-    "instructions": "additional_instruction",
-    "start": "order_start_date",
-    "end": "order_stop_date",
-    "encounter": "encounter_reference",
-    "status": "order_status",
-    "stop_reason": "stop_reason",
-    "stopped_at": "stopped_at",
+    "medicine": f"{ORDER}/medication_item",
+    "dose": f"{DOSAGE}/dose",
+    "frequency": f"{DOSAGE}/timing_daily:0/timing_description",
+    "route": f"{ORDER}/route",
+    "instructions": f"{ORDER}/additional_instruction:0",
+    "start": f"{ORDER}/order_details/order_start_date_time",
+    "end": f"{ORDER}/order_details/order_stop_date_time",
+    "stop_reason": f"{ORDER}/order_details/order_stop_criterion:0",
+    "encounter": f"{INSTRUCTION}/order_identifier:0",
 }
 
 
@@ -51,6 +58,7 @@ def build_medication_flat(
 ) -> dict[str, Any]:
     """Build the FLAT composition for an order (new or stopped)."""
     k = _KEYS
+    stopped = order.status is MedicationStatus.STOPPED
     flat: dict[str, Any] = {
         f"{ROOT}/context/start_time": _dt(order.start_date),
         f"{ROOT}/context/setting|code": "238",
@@ -64,31 +72,41 @@ def build_medication_flat(
         f"{ROOT}/territory|code": "CH",
         f"{ROOT}/territory|terminology": "ISO_3166-1",
         f"{ROOT}/composer|name": composer_name,
-        f"{ORDER}/{k['dose']}|magnitude": order.dose,
-        f"{ORDER}/{k['dose']}|unit": order.dose_unit,
-        f"{ORDER}/{k['frequency']}": order.frequency,
-        f"{ORDER}/{k['start']}": _dt(order.start_date),
-        f"{ORDER}/{k['status']}": order.status.value,
+        f"{INSTRUCTION}/language|code": "en",
+        f"{INSTRUCTION}/language|terminology": "ISO_639-1",
+        f"{INSTRUCTION}/encoding|code": "UTF-8",
+        f"{INSTRUCTION}/encoding|terminology": "IANA_character-sets",
+        f"{INSTRUCTION}/narrative": (
+            f"{order.medication_name} {order.dose:g} {order.dose_unit} {order.frequency}"
+        ),
+        f"{ORDER}/timing|value": "R1",  # ACTIVITY.timing is mandatory; real timing is in the dosage
+        f"{ORDER}/timing|formalism": "timing",
+        f"{k['dose']}|magnitude": order.dose,
+        f"{k['dose']}|unit": order.dose_unit,
+        f"{k['frequency']}": order.frequency,
+        f"{k['start']}": _dt(order.start_date),
     }
     if order.medication_code:
         c = order.medication_code
-        flat[f"{ORDER}/{k['medicine']}|code"] = c.code
-        flat[f"{ORDER}/{k['medicine']}|value"] = c.display or order.medication_name
-        flat[f"{ORDER}/{k['medicine']}|terminology"] = c.terminology
+        flat[f"{k['medicine']}|code"] = c.code
+        flat[f"{k['medicine']}|value"] = c.display or order.medication_name
+        flat[f"{k['medicine']}|terminology"] = c.terminology
     else:
-        flat[f"{ORDER}/{k['medicine']}"] = order.medication_name
-    optional = {
-        "route": order.route.value if order.route else None,
-        "instructions": order.instructions,
-        "end": _dt(order.end_date) if order.end_date else None,
-        "encounter": order.encounter_id,
-        "stop_reason": order.stop_reason,
-        "stopped_at": order.stopped_at,
-    }
-    for key, value in optional.items():
-        if value is not None:
-            flat[f"{ORDER}/{_KEYS[key]}"] = value
-    return flat
+        flat[k["medicine"]] = order.medication_name
+    if order.route:
+        flat[k["route"]] = order.route.value
+    if order.instructions:
+        flat[k["instructions"]] = order.instructions
+    if order.encounter_id:
+        flat[f"{k['encounter']}|id"] = order.encounter_id
+        flat[f"{k['encounter']}|type"] = ENCOUNTER_IDENTIFIER_TYPE
+    if stopped:
+        # A stopped order carries its reason and the actual stop time (replaces the planned end)
+        flat[k["stop_reason"]] = order.stop_reason or "stopped"
+        flat[k["end"]] = order.stopped_at or (_dt(order.end_date) if order.end_date else None)
+    elif order.end_date:
+        flat[k["end"]] = _dt(order.end_date)
+    return {key: value for key, value in flat.items() if value is not None}
 
 
 def parse_medication_flat(
@@ -96,9 +114,11 @@ def parse_medication_flat(
 ) -> MedicationOrderResponse | None:
     """Rebuild an order from a FLAT composition (suffix matching); None if not an order."""
 
-    def find(suffix: str) -> Any:
+    def find(path: str) -> Any:
+        # Compare from the first node below the instruction so a different root prefix still matches
+        tail = path.split("/", 2)[-1] if path.startswith(f"{INSTRUCTION}/") else path
         for key, value in flat.items():
-            if key.endswith(f"/{suffix}") and value not in (None, ""):
+            if key.endswith(f"/{tail}") and value not in (None, ""):
                 return value
         return None
 
@@ -111,10 +131,14 @@ def parse_medication_flat(
         return None
     end = find(k["end"])
     route = find(k["route"])
-    status = MedicationStatus(find(k["status"]) or "active")
+    stop_reason = find(k["stop_reason"])
     end_date = date.fromisoformat(str(end)[:10]) if end else None
-    if status is MedicationStatus.ACTIVE and end_date and end_date < date.today():
+    if stop_reason is not None:
+        status = MedicationStatus.STOPPED
+    elif end_date and end_date < date.today():
         status = MedicationStatus.COMPLETED
+    else:
+        status = MedicationStatus.ACTIVE
     return MedicationOrderResponse(
         composition_uid=composition_uid,
         patient_id=patient_id,
@@ -135,9 +159,13 @@ def parse_medication_flat(
         instructions=find(k["instructions"]),
         start_date=date.fromisoformat(str(start)[:10]),
         end_date=end_date,
-        encounter_id=find(k["encounter"]),
+        encounter_id=(
+            find(f"{k['encounter']}|id")
+            if find(f"{k['encounter']}|type") == ENCOUNTER_IDENTIFIER_TYPE
+            else None
+        ),
         status=status,
-        stop_reason=find(k["stop_reason"]),
-        stopped_at=find(k["stopped_at"]),
+        stop_reason=stop_reason,
+        stopped_at=str(end) if status is MedicationStatus.STOPPED and end else None,
         template_id=MEDICATION_TEMPLATE_ID,
     )

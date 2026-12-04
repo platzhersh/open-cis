@@ -1,6 +1,6 @@
 # ADR-0012: Medication orders as openEHR compositions
 
-- Status: Accepted (integration unverified, see Consequences)
+- Status: Accepted (template drafted, EHRBase integration unverified, see Consequences)
 - Context: [PRD-0013](../prd/0013-medications.md)
 
 ## Decision
@@ -14,7 +14,8 @@
 
 ## Consequences
 
-- oehrpy parses and validates OPTs and generates builders; it does **not** author them. The OPT for `Open CIS - Medication List.v1` must be supplied (e.g. built in Archetype Designer), validated with `oehrpy-validate-opt`, and uploaded to EHRBase. This corrects the PRD's "generate with oehrpy" premise.
-- The FLAT paths in `api/src/medications/flat.py` (`_KEYS`) are an intended layout and were **not** checked against EHRBase's web template. They must be reconciled with the real template; all path knowledge is in that one dict.
-- The template is deliberately not in `REQUIRED_TEMPLATES` until the OPT exists, so startup does not fail.
+- oehrpy parses and validates OPTs and generates builders; it does **not** author them. The OPT is therefore assembled from CKM archetypes by `scripts/build_medication_opt.py` (COMPOSITION.medication_list.v1 → INSTRUCTION.medication_order.v3 → CLUSTER.therapeutic_direction.v1 → CLUSTER.dosage.v2 → CLUSTER.timing_daily.v1) into `api/templates/Open CIS - Medication List.v1.opt`. Template-level change: the medication item also accepts DV_CODED_TEXT. Re-run the script to regenerate; replace it with an Archetype Designer export if the template is later maintained there.
+- Fields the archetype has no slot for are mapped pragmatically: **status** is not stored (an order is stopped when it has a stop criterion = the reason); the stop time **replaces** the planned stop date/time; the **encounter link** is an `order_identifier` of type `encounter`. `ACTIVITY.timing` (mandatory) is written as `R1`.
+- The OPT and the FLAT ids in `api/src/medications/flat.py` (`_KEYS`) are **not verified against EHRBase**. A unit test checks that every `_KEYS` path exists in the OPT under EHRBase's naming rule, which catches drift but is not proof; the authority is EHRBase's web template after upload. Until then the template is deliberately **not** in `REQUIRED_TEMPLATES`, so a rejected upload cannot break startup.
+- `oehrpy-validate-opt` reports `INVALID_RM_TYPE` for CKM's `STRING`/`INTEGER`/`BOOLEAN`/`DV_INTERVAL<...>` nodes. The OPT already in use (`IDCR - Vital Signs Encounter.v1.opt`) gets the same errors, so they are validator false positives, not defects of this template. Its FLAT collision check is also exponential on deep templates and hangs on this one (it had to be skipped).
 - The drug ValueSet URL (`DRUG_VALUE_SET_URL`) is unconfirmed on the configured terminology server; lookup degrades to free text.

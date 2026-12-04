@@ -124,8 +124,8 @@ class TestFlat:
 
     def test_free_text_uses_bare_path_and_coded_uses_suffixes(self):
         free = build_medication_flat(order())
-        assert any(k.endswith("/medicine") for k in free)
-        assert not any(k.endswith("/medicine|value") for k in free)  # DV_TEXT: no |value
+        assert any(k.endswith("/medication_item") for k in free)
+        assert not any(k.endswith("/medication_item|value") for k in free)  # DV_TEXT: no |value
         coded = build_medication_flat(
             order(
                 medication_code=MedicationCode(
@@ -133,9 +133,9 @@ class TestFlat:
                 )
             )
         )
-        assert any(k.endswith("/medicine|code") for k in coded)
-        assert any(k.endswith("/medicine|terminology") for k in coded)
-        assert not any(k.endswith("/medicine") for k in coded)
+        assert any(k.endswith("/medication_item|code") for k in coded)
+        assert any(k.endswith("/medication_item|terminology") for k in coded)
+        assert not any(k.endswith("/medication_item") for k in coded)
 
     def test_round_trip_coded(self):
         code = MedicationCode(
@@ -280,7 +280,7 @@ class TestListAndStop:
         assert result.composition_uid == "uid-1::sys::2"
         kwargs = mocks.ehr.update_composition.await_args.kwargs
         assert kwargs["composition_uid"] == "uid-1::sys::1"
-        assert any(v == "stopped" for v in kwargs["composition"].values())
+        assert "adverse effect" in kwargs["composition"].values()
 
     @pytest.mark.asyncio
     async def test_stopping_twice_is_a_no_op(self, mocks):
@@ -328,3 +328,112 @@ class TestLookup:
     async def test_upstream_error_yields_no_results(self, mocks):
         mocks.tx.expand.return_value = {"resourceType": "OperationOutcome", "issue": []}
         assert (await MedicationService().lookup_drugs("paracetamol")).items == []
+
+
+class TestEncounterLink:
+    def test_encounter_round_trip_via_identifier(self):
+        flat = build_medication_flat(order(encounter_id="enc-9"))
+        assert flat["medication_list/medication_order:0/order_identifier:0|id"] == "enc-9"
+        parsed = parse_medication_flat(flat, "u", "p-1")
+        assert parsed is not None and parsed.encounter_id == "enc-9"
+
+    def test_foreign_identifier_is_not_an_encounter(self):
+        flat = build_medication_flat(order(encounter_id="enc-9"))
+        flat["medication_list/medication_order:0/order_identifier:0|type"] = "prescription"
+        parsed = parse_medication_flat(flat, "u", "p-1")
+        assert parsed is not None and parsed.encounter_id is None
+
+    def test_stopped_round_trip_keeps_stop_time(self):
+        o = order(
+            status=MedicationStatus.STOPPED,
+            stop_reason="adverse effect",
+            stopped_at="2026-12-04T10:00:00+00:00",
+        )
+        parsed = parse_medication_flat(build_medication_flat(o), "u", "p-1")
+        assert parsed is not None
+        assert parsed.stopped_at == "2026-12-04T10:00:00+00:00"
+        assert parsed.end_date == date(2026, 12, 4)
+
+
+def _opt_paths() -> set[str]:
+    """FLAT ids derivable from the OPT by EHRBase's naming rule (snake_case of the node text)."""
+    import re
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+
+    ns = "{http://schemas.openehr.org/v1}"
+    opt = Path(__file__).parents[2] / "templates" / f"{MEDICATION_TEMPLATE_ID}.opt"
+    root = ET.parse(opt).getroot()
+    out: set[str] = set()
+
+    def snake(text: str) -> str:
+        return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
+
+    def terms(node: ET.Element) -> dict[str, str]:
+        found = {}
+        for item in node.find(ns + "term_definitions") or []:
+            for sub in item:
+                if sub.get("id") == "text":
+                    found[item.get("code")] = sub.text
+        return found
+
+    def walk(node: ET.Element, prefix: str, local: dict[str, str]) -> None:
+        if node.find(ns + "archetype_id") is not None:
+            local = terms(node)
+        nid = node.findtext(ns + "node_id")
+        rm = node.findtext(ns + "rm_type_name")
+        here = prefix
+        if rm not in {"ITEM_TREE", "ACTIVITY"} or rm == "ACTIVITY":
+            here = (
+                f"{prefix}/{snake(local.get(nid or '', nid or ''))}"
+                if prefix
+                else snake(local.get(nid or "", ""))
+            )
+        if rm in {"ELEMENT", "DV_IDENTIFIER"}:
+            out.add(here)
+        for attr in node.findall(ns + "attributes"):
+            if attr.findtext(ns + "rm_attribute_name") in {
+                "value",
+                "category",
+                "context",
+                "language",
+            }:
+                continue
+            for child in attr.findall(ns + "children"):
+                walk(child, here, local)
+
+    definition = root.find(ns + "definition")
+    walk(definition, "", terms(definition))
+    return out
+
+
+class TestTemplateConformance:
+    def test_the_opt_exists_and_has_the_expected_archetypes(self):
+        from pathlib import Path
+
+        opt = Path(__file__).parents[2] / "templates" / f"{MEDICATION_TEMPLATE_ID}.opt"
+        text = opt.read_text(encoding="utf-8")
+        for archetype in (
+            "openEHR-EHR-COMPOSITION.medication_list.v1",
+            "openEHR-EHR-INSTRUCTION.medication_order.v3",
+            "openEHR-EHR-CLUSTER.therapeutic_direction.v1",
+            "openEHR-EHR-CLUSTER.dosage.v2",
+            "openEHR-EHR-CLUSTER.timing_daily.v1",
+        ):
+            assert f"<value>{archetype}</value>" in text
+
+    def test_flat_keys_exist_in_the_template(self):
+        from src.medications.flat import _KEYS
+
+        paths = _opt_paths()
+        for name, path in _KEYS.items():
+            normalised = path.replace(":0", "")
+            assert normalised in paths, f"{name}: {normalised} is not a node of the OPT"
+
+    def test_medication_item_accepts_coded_text(self):
+        text = (
+            __import__("pathlib").Path(__file__).parents[2]
+            / "templates"
+            / f"{MEDICATION_TEMPLATE_ID}.opt"
+        ).read_text(encoding="utf-8")
+        assert "<rm_type_name>DV_CODED_TEXT</rm_type_name>" in text

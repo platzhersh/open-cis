@@ -42,9 +42,7 @@ class MedicationService:
             raise PatientNotFoundError(message=f"Patient {patient_id} not found")
         return str(patient.ehrId)
 
-    async def _allergy_warnings(
-        self, data: MedicationOrderCreate
-    ) -> list[AllergyWarning]:
+    async def _allergy_warnings(self, data: MedicationOrderCreate) -> list[AllergyWarning]:
         summary = await cave_service.get_cave_summary(data.patient_id)
         return find_allergy_conflicts(data.medication_name, data.medication_code, summary.entries)
 
@@ -117,9 +115,7 @@ class MedicationService:
         flat = await ehrbase_client.get_composition_formatted(ehr_id, composition_uid, "FLAT")
         order = parse_medication_flat(flat, composition_uid, patient_id)
         if order is None:
-            raise CompositionNotFoundError(
-                message=f"Medication order {composition_uid} not found"
-            )
+            raise CompositionNotFoundError(message=f"Medication order {composition_uid} not found")
         if order.status is MedicationStatus.STOPPED:
             return order  # idempotent
 
