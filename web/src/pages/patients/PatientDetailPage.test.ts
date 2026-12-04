@@ -83,7 +83,7 @@ let wrapper: VueWrapper | undefined
 let router: ReturnType<typeof createRouter>
 let confirmSpy: ReturnType<typeof vi.fn>
 
-async function mountPage(role?: 'ADMIN' | 'CLINICIAN') {
+async function mountPage(role?: 'ADMIN' | 'CLINICIAN', path = '/patients/p-1') {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -93,7 +93,7 @@ async function mountPage(role?: 'ADMIN' | 'CLINICIAN') {
       { path: '/encounters/:id', component: { template: '<div />' } },
     ],
   })
-  await router.push('/patients/p-1')
+  await router.push(path)
   await router.isReady()
   if (role) {
     useAuthStore().user = { id: 'u', email: 'u@x', name: 'U', role }
@@ -190,17 +190,63 @@ describe('PatientDetailPage', () => {
 
     it('passes the patient id and full name to the child panels', async () => {
       mockServer()
-      await mountPage()
+      await mountPage(undefined, '/patients/p-1?tab=vitals')
       expect(wrapper!.get('[data-test="vitals"]').text()).toBe('p-1|Ada Lovelace')
       expect(wrapper!.findComponent(BannerStub).props('patientId')).toBe('p-1')
       expect(wrapper!.findComponent(PanelStub).props('patientName')).toBe('Ada Lovelace')
     })
 
-    it('shows the Medications placeholder', async () => {
+    it('shows Medications as a disabled "soon" section', async () => {
       mockServer()
       await mountPage()
-      expect(wrapper!.text()).toContain('Medications')
-      expect(wrapper!.text()).toContain('Coming soon')
+      const nav = wrapper!.get('[data-test="patient-sections"]')
+      expect(nav.text()).toContain('Medications')
+      expect(nav.text()).toContain('Soon')
+      expect(nav.findAll('a').some((a) => a.text().includes('Medications'))).toBe(false)
+    })
+  })
+
+  describe('sections', () => {
+    it('shows the overview by default, without the vitals panel', async () => {
+      mockServer()
+      await mountPage()
+      expect(wrapper!.text()).toContain('Demographics')
+      expect(wrapper!.find('[data-test="vitals"]').exists()).toBe(false)
+    })
+
+    it('falls back to the overview for an unknown tab', async () => {
+      mockServer()
+      await mountPage(undefined, '/patients/p-1?tab=bogus')
+      expect(wrapper!.text()).toContain('Demographics')
+    })
+
+    it('switches section from the nav and keeps it in the URL', async () => {
+      mockServer()
+      await mountPage()
+      await wrapper!.findAll('nav a').find((a) => a.text().includes('Vital Signs'))!.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.query.tab).toBe('vitals')
+      expect(wrapper!.find('[data-test="vitals"]').exists()).toBe(true)
+      expect(wrapper!.text()).not.toContain('Demographics')
+    })
+
+    it('keeps the CAVE banner visible in every section', async () => {
+      mockServer()
+      await mountPage(undefined, '/patients/p-1?tab=encounters')
+      expect(wrapper!.findComponent(BannerStub).exists()).toBe(true)
+    })
+
+    it('lists all encounters in the encounters section', async () => {
+      mockServer({ encounters: Array.from({ length: 8 }, (_, i) => encounterFixture(`e${i}`)) })
+      await mountPage(undefined, '/patients/p-1?tab=encounters')
+      const links = wrapper!.findAll('a').filter((a) => a.attributes('href')?.startsWith('/encounters/'))
+      expect(links).toHaveLength(8)
+    })
+
+    it('only shows the danger zone on the overview', async () => {
+      mockServer()
+      await mountPage('ADMIN', '/patients/p-1?tab=vitals')
+      expect(wrapper!.text()).not.toContain('Danger Zone')
     })
   })
 

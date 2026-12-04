@@ -161,7 +161,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
     <PatientTabs v-if="showNav" @search="showSearch = true" />
     <PatientSearch v-if="showNav" v-model:open="showSearch" />
     <main :class="showNav ? 'container py-6' : ''">
-      <RouterView :key="route.fullPath" />
+      <RouterView :key="route.path" />
     </main>
   </div>
 </template>
