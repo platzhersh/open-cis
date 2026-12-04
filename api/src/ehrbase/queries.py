@@ -50,16 +50,16 @@ WHERE e/ehr_id/value = $ehr_id
 ORDER BY c/context/start_time/value DESC
 """
 
-# Get medication orders for a patient
+# Composition UIDs of all medication orders for a patient (one composition per order)
 MEDICATIONS_QUERY = """
 SELECT
-    c/uid/value as composition_id,
-    i/activities[at0001]/description[at0002]/items[at0070]/value/value as medication_name,
-    i/activities[at0001]/description[at0002]/items[at0009]/value/value as dose
+    c/uid/value as composition_uid,
+    c/context/start_time/value as ordered_at
 FROM EHR e
 CONTAINS COMPOSITION c
-CONTAINS INSTRUCTION i[openEHR-EHR-INSTRUCTION.medication_order.v3]
 WHERE e/ehr_id/value = $ehr_id
+AND c/archetype_details/template_id/value = 'Open CIS - Medication List.v1'
+ORDER BY c/context/start_time/value DESC
 """
 
 # Get CAVE (adverse reaction) entries for a patient

@@ -14,11 +14,13 @@ from src.ehrbase.client import ehrbase_client
 from src.ehrbase.templates import ensure_templates_registered, warm_web_template_cache
 from src.encounters.router import router as encounters_router
 from src.errors import (
+    AllergyConflictError,
     CompositionNotFoundError,
     EHRBaseUnavailableError,
     EHRBaseValidationError,
     PatientNotFoundError,
 )
+from src.medications.router import router as medications_router
 from src.observations.router import router as observations_router
 from src.patients.router import router as patients_router
 from src.system.router import router as system_router
@@ -96,6 +98,7 @@ app.include_router(vaccinations_router, prefix="/api/patients", tags=["vaccinati
 app.include_router(encounters_router, prefix="/api/encounters", tags=["encounters"])
 app.include_router(observations_router, prefix="/api/observations", tags=["observations"])
 app.include_router(cave_router, prefix="/api/cave", tags=["cave"])
+app.include_router(medications_router, prefix="/api/medications", tags=["medications"])
 app.include_router(system_router, prefix="/api/system", tags=["system"])
 app.include_router(terminology_router, prefix="/api/terminology", tags=["terminology"])
 app.include_router(fhir_terminology_router, prefix="/api/fhir", tags=["fhir-terminology"])
@@ -125,6 +128,15 @@ async def patient_not_found_handler(request: Request, exc: PatientNotFoundError)
     return JSONResponse(status_code=404, content={
         "error": "not_found",
         "message": exc.message,
+    })
+
+
+@app.exception_handler(AllergyConflictError)
+async def allergy_conflict_handler(request: Request, exc: AllergyConflictError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={
+        "error": "allergy_conflict",
+        "message": exc.message,
+        "details": exc.details,
     })
 
 

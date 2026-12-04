@@ -36,3 +36,9 @@ class CompositionNotFoundError(OpenCISError):
     """Composition UID does not exist."""
 
     pass
+
+
+class AllergyConflictError(OpenCISError):
+    """A medication order conflicts with a high-criticality CAVE entry and was not acknowledged."""
+
+    pass
