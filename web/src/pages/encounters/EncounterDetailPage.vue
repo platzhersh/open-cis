@@ -174,14 +174,17 @@ const canDelete = computed(() => {
 const handleDelete = async () => {
   if (!canDelete.value) return
 
+  // Read the patient id first: the store clears currentEncounter once the delete succeeds
+  const patientId = encounterStore.currentEncounter?.patient_id
+
   deleting.value = true
   try {
     const success = await encounterStore.deleteEncounter(encounterId)
     if (success) {
       showDeleteDialog.value = false
       // Navigate back to patient page if we have patient info, otherwise to encounters list
-      if (encounterStore.currentEncounter?.patient_id) {
-        router.push(`/patients/${encounterStore.currentEncounter.patient_id}`)
+      if (patientId) {
+        router.push(`/patients/${patientId}`)
       } else {
         router.push('/encounters')
       }

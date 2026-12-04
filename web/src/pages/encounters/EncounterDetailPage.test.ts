@@ -387,10 +387,7 @@ describe('EncounterDetailPage', () => {
       expect((screen().get('#delete_confirm_id').element as unknown as { value: string }).value).toBe('')
     })
 
-    // The store clears currentEncounter on a successful delete, so the "go back to the patient"
-    // branch (which reads currentEncounter.patient_id afterwards) never runs.
-    // Documents current behaviour.
-    it('currently always returns to the encounter list after deleting, never to the patient', async () => {
+    it('returns to the encounter\'s patient after deleting', async () => {
       await openDelete()
       vi.mocked(api.delete).mockResolvedValue(undefined)
       const push = vi.spyOn(router, 'push')
@@ -399,7 +396,7 @@ describe('EncounterDetailPage', () => {
       await flushPromises()
       expect(api.delete).toHaveBeenCalledWith('/api/encounters/enc-1')
       expect(push).toHaveBeenCalledTimes(1)
-      expect(push).toHaveBeenCalledWith('/encounters')
+      expect(push).toHaveBeenCalledWith('/patients/p-1')
     })
 
     it('shows the error in the dialog and does not navigate when deleting fails', async () => {
