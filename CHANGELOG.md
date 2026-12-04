@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.7.10] - 2026-12-04
+
+### Bug Fixes
+
+- **web**: Show partial OIDC and terminology status as yellow on mobile (#139) ([#139](https://github.com/platzhersh/open-cis/pull/139)) by @platzhersh
+
+### CI/CD
+
+- Auto-merge minor and patch Dependabot updates (#138) ([#138](https://github.com/platzhersh/open-cis/pull/138)) by @platzhersh
+
+### Miscellaneous
+
+- **deps**: Bump softprops/action-gh-release from 2.6.1 to 3.0.5 (#141) ([#141](https://github.com/platzhersh/open-cis/pull/141)) by @dependabot[bot]
+- **deps**: Bump actions/setup-python from 5 to 7 (#140) ([#140](https://github.com/platzhersh/open-cis/pull/140)) by @dependabot[bot]
+
+### Testing
+
+- **web**: Add tests for the router guard, App shell, OIDC helpers and vitals chart (#136) ([#136](https://github.com/platzhersh/open-cis/pull/136)) by @platzhersh
+- **web**: Address review feedback on the page tests (#137) ([#137](https://github.com/platzhersh/open-cis/pull/137)) by @platzhersh
+
+### Build
+
+- **deps-dev**: Bump vitest from 4.0.15 to 4.1.11 in /web (#124) ([#124](https://github.com/platzhersh/open-cis/pull/124)) by @dependabot[bot]
 ## [0.7.9] - 2026-12-04
 
 ### Bug Fixes

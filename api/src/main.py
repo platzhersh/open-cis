@@ -72,7 +72,7 @@ async def lifespan(app: FastAPI):
 try:
     _version = importlib.metadata.version("cis-api")
 except importlib.metadata.PackageNotFoundError:
-    _version = "0.7.9"
+    _version = "0.7.10"
 
 app = FastAPI(
     title="CIS API",
