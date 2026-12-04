@@ -155,10 +155,17 @@ describe('SystemInfoPage', () => {
     expect(wrapper!.text()).toContain('JWKS fetch failed')
   })
 
-  it('passes the sections to the diagram and template list', async () => {
+  it('passes the matching sections to the diagram and template list', async () => {
+    const data = info({
+      templates: ok([{ template_id: 't1', concept: 'c', archetype_id: 'a', web_template_cached: true }]),
+    })
+    vi.mocked(api.get).mockResolvedValue(data)
     await mountPage()
-    expect(wrapper!.findComponent({ name: 'SystemHealthDiagram' }).exists()).toBe(true)
-    expect(wrapper!.findComponent({ name: 'TemplateList' }).exists()).toBe(true)
+    const diagram = wrapper!.findComponent({ name: 'SystemHealthDiagram' })
+    expect(diagram.props('healthChecks')).toEqual(data.healthChecks)
+    expect(diagram.props('terminology')).toEqual(data.terminology)
+    expect(diagram.props('oidc')).toEqual(data.oidc)
+    expect(wrapper!.findComponent({ name: 'TemplateList' }).props('section')).toEqual(data.templates)
   })
 
   it('refetches when Refresh is clicked', async () => {
