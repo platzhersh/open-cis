@@ -124,7 +124,7 @@ graph LR
 | Simplicity | Modular monolith: one FastAPI service, one SPA. Feature-oriented modules with `router.py` / `service.py` / `repository.py` / `schemas.py` |
 | EHRBase integration | Direct `httpx` integration instead of a heavy SDK (ADR-0004), with the oehrpy SDK for builders and web-template handling (ADR-0009) |
 | Correct FLAT paths | Paths are resolved dynamically from the EHRBase web template instead of being hard-coded (ADR-0008, `api/src/openehr/path_resolver.py`) |
-| Template lifecycle | Templates (`api/templates/*.opt`) are registered on startup; changes are detected (ADR-0003, ADR-0010-template-change-detection) |
+| Template lifecycle | Templates (`api/templates/*.opt`) are registered on startup; changes are detected (ADR-0003, ADR-0011) |
 | Security | Standard OIDC, JWT validation in the API, DB-managed roles, audit log for mutating operations |
 | Delivery | Docker Compose for local dev, Railway for staging, GitHub Actions for CI, docs and releases |
 
@@ -481,7 +481,7 @@ graph LR
 | Risk / debt | Impact | Mitigation / idea |
 |---|---|---|
 | Patient creation spans EHRBase and the app DB without a distributed transaction | An EHR may exist without registry entry (or vice versa) after a partial failure | Reconciliation job, or create registry entry first and compensate |
-| Template changes can break FLAT paths | Writes rejected by EHRBase | Dynamic path resolution and change detection (ADR-0008, ADR-0010) |
+| Template changes can break FLAT paths | Writes rejected by EHRBase | Dynamic path resolution and change detection (ADR-0008, ADR-0011) |
 | Dex is a prototype-grade IdP; roles are edited directly in the DB | Not suitable for production | Swap to Keycloak via `OIDC_ISSUER` (ADR-0010); admin UI (PRD-0001) |
 | Per-process caches | Inconsistent behaviour when scaling horizontally | Shared cache if multiple replicas are needed |
 | Public terminology server as default | Availability and data-protection concerns for real data | Self-host a terminology server; disable via `TERMINOLOGY_ENABLED` |

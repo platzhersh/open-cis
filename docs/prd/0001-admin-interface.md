@@ -154,7 +154,7 @@ Build a modern, user-friendly admin interface within the existing Open CIS Vue a
   - Version history (if EHRBase supports)
 
 **Technical Notes:**
-- Use `ehrbase_client.create_composition()` from `api/src/ehrbase/compositions.py`
+- Use `ehrbase_client.create_composition()` from `api/src/ehrbase/client.py`
 - JSON schema validation against template before submission
 - Consider using `@rjsf/core` (React JSON Schema Form) or Vue equivalent for form generation
 - Monaco Editor with JSON schema support for validation

@@ -1,4 +1,4 @@
-# 10. Template Change Detection on Startup
+# 11. Template Change Detection on Startup
 
 Date: 2026-04-10
 
