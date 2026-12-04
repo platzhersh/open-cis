@@ -196,13 +196,15 @@ describe('PatientDetailPage', () => {
       expect(wrapper!.findComponent(PanelStub).props('patientName')).toBe('Ada Lovelace')
     })
 
-    it('shows Medications as a disabled "soon" section', async () => {
+    it('offers Medications as a section link', async () => {
       mockServer()
       await mountPage()
-      const nav = wrapper!.get('[data-test="patient-sections"]')
-      expect(nav.text()).toContain('Medications')
-      expect(nav.text()).toContain('Soon')
-      expect(nav.findAll('a').some((a) => a.text().includes('Medications'))).toBe(false)
+      const link = wrapper!
+        .get('[data-test="patient-sections"]')
+        .findAll('a')
+        .find((a) => a.text().includes('Medications'))
+      expect(link?.attributes('href')).toBe('/patients/p-1?tab=medications')
+      expect(wrapper!.get('[data-test="patient-sections"]').text()).not.toContain('Soon')
     })
   })
 

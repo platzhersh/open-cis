@@ -14,7 +14,7 @@ const sections = [
   { id: 'vitals', label: 'Vital Signs', icon: Activity },
   { id: 'vaccinations', label: 'Vaccinations', icon: Syringe },
   { id: 'encounters', label: 'Encounters', icon: CalendarClock },
-  { id: 'medications', label: 'Medications', icon: Pill, disabled: true },
+  { id: 'medications', label: 'Medications', icon: Pill },
 ] as const
 
 // Overview is the default section, so it keeps a clean URL

@@ -12,6 +12,7 @@ import type { PatientUpdate } from '@/types'
 import VitalSignsPanel from '@/components/vitals/VitalSignsPanel.vue'
 import VaccinationPanel from '@/components/vaccinations/VaccinationPanel.vue'
 import CaveBanner from '@/components/cave/CaveBanner.vue'
+import MedicationPanel from '@/components/medications/MedicationPanel.vue'
 import CaveManagementPanel from '@/components/cave/CaveManagementPanel.vue'
 import EncounterCreateDialog from '@/components/encounters/EncounterCreateDialog.vue'
 import PatientSectionNav, { type PatientSection } from '@/components/patients/PatientSectionNav.vue'
@@ -27,7 +28,7 @@ const patientContext = usePatientContextStore()
 const patientId = route.params.id as string
 
 // Section ("app") shown for this patient, kept in the URL (?tab=vitals) so it can be linked and survives reloads
-const SECTIONS: PatientSection[] = ['overview', 'vitals', 'vaccinations', 'encounters']
+const SECTIONS: PatientSection[] = ['overview', 'vitals', 'vaccinations', 'encounters', 'medications']
 const activeSection = computed<PatientSection>(() => {
   const tab = route.query.tab
   return SECTIONS.includes(tab as PatientSection) ? (tab as PatientSection) : 'overview'
@@ -524,6 +525,11 @@ const openDeleteDialog = () => {
       <!-- Vaccinations -->
       <div v-else-if="activeSection === 'vaccinations'" class="rounded-lg border p-6">
         <VaccinationPanel :patient-id="patientId" />
+      </div>
+
+      <!-- Medications -->
+      <div v-else-if="activeSection === 'medications'" class="rounded-lg border p-6">
+        <MedicationPanel :patient-id="patientId" />
       </div>
 
       <!-- Encounters -->
