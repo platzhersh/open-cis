@@ -166,6 +166,10 @@ const hasChanges = computed(() => {
 })
 
 const startEditing = () => {
+  // The demographics form lives on the Overview section
+  if (activeSection.value !== 'overview') {
+    router.replace({ query: { ...route.query, tab: undefined } })
+  }
   isEditing.value = true
 }
 
@@ -539,6 +543,19 @@ const openDeleteDialog = () => {
         <div v-if="encounterStore.loading" class="py-4 text-center text-muted-foreground">
           <Loader2 class="h-4 w-4 animate-spin mx-auto mb-1" />
         </div>
+        <div
+          v-else-if="encounterStore.error && encounterStore.encounters.length === 0"
+          class="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive flex items-center justify-between gap-4"
+          data-test="encounters-error"
+        >
+          <span>{{ encounterStore.error }}</span>
+          <button
+            class="shrink-0 rounded-md border border-input bg-background px-3 py-1 text-foreground hover:bg-accent"
+            @click="encounterStore.fetchEncounters(patientId)"
+          >
+            Retry
+          </button>
+        </div>
         <p v-else-if="encounterStore.encounters.length === 0" class="text-sm text-muted-foreground">
           No encounters yet
         </p>
@@ -574,7 +591,9 @@ const openDeleteDialog = () => {
       </p>
     </div>
 
+    <!-- Mounted on demand: the dialog loads the patient list, which must not race the patient fetch -->
     <EncounterCreateDialog
+      v-if="showEncounterDialog"
       :open="showEncounterDialog"
       :patient-id="patientId"
       @close="showEncounterDialog = false"

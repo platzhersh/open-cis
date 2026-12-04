@@ -243,6 +243,46 @@ describe('PatientDetailPage', () => {
       expect(links).toHaveLength(8)
     })
 
+    it('keeps section changes in browser history so Back returns to the previous section', async () => {
+      mockServer()
+      await mountPage()
+      await wrapper!.findAll('nav a').find((a) => a.text().includes('Vital Signs'))!.trigger('click')
+      await flushPromises()
+      await wrapper!.findAll('nav a').find((a) => a.text().includes('Encounters'))!.trigger('click')
+      await flushPromises()
+      router.back()
+      await flushPromises()
+      expect(router.currentRoute.value.query.tab).toBe('vitals')
+    })
+
+    it('Edit from another section switches to the overview and shows the form', async () => {
+      mockServer()
+      await mountPage(undefined, '/patients/p-1?tab=vitals')
+      await button('Edit').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.query.tab).toBeUndefined()
+      expect(wrapper!.find('#edit_given_name').exists()).toBe(true)
+    })
+
+    it('shows an encounter load error with a retry instead of the empty state', async () => {
+      mockServer({ encounters: new Error('boom') })
+      await mountPage(undefined, '/patients/p-1?tab=encounters')
+      expect(wrapper!.get('[data-test="encounters-error"]').text()).toContain('boom')
+      expect(wrapper!.text()).not.toContain('No encounters yet')
+      mockServer({ encounters: [encounterFixture('e1')] })
+      await wrapper!.get('[data-test="encounters-error"] button').trigger('click')
+      await flushPromises()
+      expect(wrapper!.find('[data-test="encounters-error"]').exists()).toBe(false)
+      expect(wrapper!.findAll('a').some((a) => a.attributes('href') === '/encounters/e1')).toBe(true)
+    })
+
+    it('does not mount the new-encounter dialog (or load the patient list) until opened', async () => {
+      mockServer()
+      await mountPage(undefined, '/patients/p-1?tab=encounters')
+      expect(vi.mocked(api.get)).not.toHaveBeenCalledWith('/api/patients')
+      expect(wrapper!.findComponent({ name: 'EncounterCreateDialog' }).exists()).toBe(false)
+    })
+
     it('only shows the danger zone on the overview', async () => {
       mockServer()
       await mountPage('ADMIN', '/patients/p-1?tab=vitals')
