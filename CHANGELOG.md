@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.13.0] - 2026-12-04
+
+### Bug Fixes
+
+- **web**: Stop header wrapping at narrow widths (#152) ([#152](https://github.com/platzhersh/open-cis/pull/152)) by @platzhersh
+
+### Features
+
+- **web**: Add author and article series footer (#151) ([#151](https://github.com/platzhersh/open-cis/pull/151)) by @platzhersh
 ## [0.12.0] - 2026-12-04
 
 ### Features
