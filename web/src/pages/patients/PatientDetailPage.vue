@@ -7,6 +7,7 @@ import { usePatientStore } from '@/stores/patient'
 import { useEncounterStore } from '@/stores/encounter'
 import { useCaveStore } from '@/stores/cave'
 import { useAuthStore } from '@/stores/auth'
+import { usePatientContextStore } from '@/stores/patientContext'
 import type { PatientUpdate } from '@/types'
 import VitalSignsPanel from '@/components/vitals/VitalSignsPanel.vue'
 import VaccinationPanel from '@/components/vaccinations/VaccinationPanel.vue'
@@ -19,6 +20,7 @@ const store = usePatientStore()
 const encounterStore = useEncounterStore()
 const caveStore = useCaveStore()
 const authStore = useAuthStore()
+const patientContext = usePatientContextStore()
 
 const patientId = route.params.id as string
 
@@ -44,9 +46,12 @@ const showDeleteDialog = ref(false)
 const deleteConfirmMrn = ref('')
 const deleting = ref(false)
 
-onMounted(() => {
-  store.fetchPatient(patientId)
+onMounted(async () => {
+  patientContext.setActive(patientId)
   encounterStore.fetchEncounters(patientId)
+  await store.fetchPatient(patientId)
+  // Keep the tab's label in sync (and open it when arriving via a direct link)
+  if (store.currentPatient?.id === patientId) patientContext.open(store.currentPatient)
 })
 
 // Get recent encounters (max 5)
@@ -193,6 +198,7 @@ const handleDelete = async () => {
     const success = await store.deletePatient(patientId)
     if (success) {
       showDeleteDialog.value = false
+      patientContext.close(patientId)
       router.push('/patients')
     }
   } finally {

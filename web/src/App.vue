@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+/* global KeyboardEvent */
+import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { Github, Moon, Sun, LogOut } from 'lucide-vue-next'
+import { Github, Moon, Sun, LogOut, Search } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
+import { usePatientContextStore } from '@/stores/patientContext'
+import PatientSearch from '@/components/patients/PatientSearch.vue'
+import PatientTabs from '@/components/patients/PatientTabs.vue'
 
 const version = __APP_VERSION__
 const isDark = ref(false)
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const patientContext = usePatientContextStore()
+const showSearch = ref(false)
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 const showNav = computed(() => !route.meta.public)
 
@@ -18,16 +25,37 @@ function toggleDark() {
   localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
 }
 
+// Only patient-scoped pages have an active patient context
+const PATIENT_ROUTES = ['patient-detail', 'encounter-detail']
+watch(
+  () => route.name,
+  (name) => {
+    if (!PATIENT_ROUTES.includes(name as string)) patientContext.setActive(null)
+    else if (name === 'patient-detail') patientContext.setActive(route.params.id as string)
+  },
+)
+
+function onGlobalKeydown(e: KeyboardEvent) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && showNav.value) {
+    e.preventDefault()
+    showSearch.value = true
+  }
+}
+
 function handleLogout() {
+  patientContext.closeAll()
   auth.clearAuth()
   router.push('/login')
 }
 
 onMounted(() => {
+  window.addEventListener('keydown', onGlobalKeydown)
   const saved = localStorage.getItem('theme')
   isDark.value = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.classList.toggle('dark', isDark.value)
 })
+
+onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 </script>
 
 <template>
@@ -70,6 +98,25 @@ onMounted(() => {
             System
           </RouterLink>
         </nav>
+        <button
+          type="button"
+          data-test="open-patient-search"
+          class="hidden h-9 w-72 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted md:flex"
+          @click="showSearch = true"
+        >
+          <Search :size="14" />
+          <span class="flex-1 text-left">Find patient…</span>
+          <kbd class="rounded border bg-background px-1.5 py-0.5 font-mono text-[10px]">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+        </button>
+        <button
+          type="button"
+          class="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-primary md:hidden"
+          title="Find patient"
+          aria-label="Find patient"
+          @click="showSearch = true"
+        >
+          <Search :size="18" />
+        </button>
         <div class="flex items-center gap-4">
           <!-- User info + role badge -->
           <div v-if="auth.user" class="flex items-center gap-2">
@@ -111,8 +158,10 @@ onMounted(() => {
         </div>
       </div>
     </header>
+    <PatientTabs v-if="showNav" @search="showSearch = true" />
+    <PatientSearch v-if="showNav" v-model:open="showSearch" />
     <main :class="showNav ? 'container py-6' : ''">
-      <RouterView />
+      <RouterView :key="route.fullPath" />
     </main>
   </div>
 </template>

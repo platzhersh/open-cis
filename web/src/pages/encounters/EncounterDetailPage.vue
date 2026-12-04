@@ -5,12 +5,14 @@ import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, Di
 import { X, Loader2, Pencil, Trash2, AlertTriangle } from 'lucide-vue-next'
 import { useEncounterStore } from '@/stores/encounter'
 import { usePatientStore } from '@/stores/patient'
+import { usePatientContextStore } from '@/stores/patientContext'
 import type { EncounterUpdate, EncounterType, EncounterStatus } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
 const encounterStore = useEncounterStore()
 const patientStore = usePatientStore()
+const patientContext = usePatientContextStore()
 
 const encounterId = route.params.id as string
 
@@ -47,6 +49,8 @@ onMounted(async () => {
   // Fetch patient details if we have the encounter
   if (encounterStore.currentEncounter) {
     await patientStore.fetchPatient(encounterStore.currentEncounter.patient_id)
+    // An encounter belongs to a patient: keep working inside that patient's context
+    if (patientStore.currentPatient) patientContext.open(patientStore.currentPatient)
   }
 })
 
