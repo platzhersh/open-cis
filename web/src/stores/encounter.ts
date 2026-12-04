@@ -9,16 +9,24 @@ export const useEncounterStore = defineStore('encounter', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
+  // Only the most recent list request may write the shared list: a slow response for
+  // another patient (or the unfiltered list) must never overwrite the current one.
+  let latestListRequest = 0
+
   async function fetchEncounters(patientId?: string) {
+    const request = ++latestListRequest
     loading.value = true
     error.value = null
     try {
       const params: Record<string, string> | undefined = patientId ? { patient_id: patientId } : undefined
-      encounters.value = await api.get<Encounter[]>('/api/encounters', params)
+      const result = await api.get<Encounter[]>('/api/encounters', params)
+      if (request !== latestListRequest) return
+      encounters.value = result
     } catch (e) {
+      if (request !== latestListRequest) return
       error.value = e instanceof Error ? e.message : 'Failed to fetch encounters'
     } finally {
-      loading.value = false
+      if (request === latestListRequest) loading.value = false
     }
   }
 

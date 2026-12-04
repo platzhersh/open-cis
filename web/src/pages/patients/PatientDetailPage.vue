@@ -2,7 +2,7 @@
 import { onMounted, ref, computed, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'radix-vue'
-import { X, Loader2, Pencil, Trash2, AlertTriangle } from 'lucide-vue-next'
+import { X, Loader2, Pencil, Trash2, AlertTriangle, Plus } from 'lucide-vue-next'
 import { usePatientStore } from '@/stores/patient'
 import { useEncounterStore } from '@/stores/encounter'
 import { useCaveStore } from '@/stores/cave'
@@ -13,6 +13,8 @@ import VitalSignsPanel from '@/components/vitals/VitalSignsPanel.vue'
 import VaccinationPanel from '@/components/vaccinations/VaccinationPanel.vue'
 import CaveBanner from '@/components/cave/CaveBanner.vue'
 import CaveManagementPanel from '@/components/cave/CaveManagementPanel.vue'
+import EncounterCreateDialog from '@/components/encounters/EncounterCreateDialog.vue'
+import PatientSectionNav, { type PatientSection } from '@/components/patients/PatientSectionNav.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -23,6 +25,19 @@ const authStore = useAuthStore()
 const patientContext = usePatientContextStore()
 
 const patientId = route.params.id as string
+
+// Section ("app") shown for this patient, kept in the URL (?tab=vitals) so it can be linked and survives reloads
+const SECTIONS: PatientSection[] = ['overview', 'vitals', 'vaccinations', 'encounters']
+const activeSection = computed<PatientSection>(() => {
+  const tab = route.query.tab
+  return SECTIONS.includes(tab as PatientSection) ? (tab as PatientSection) : 'overview'
+})
+const showEncounterDialog = ref(false)
+
+async function handleEncounterCreated() {
+  showEncounterDialog.value = false
+  await encounterStore.fetchEncounters(patientId)
+}
 
 // CAVE management panel state
 const showCavePanel = ref(false)
@@ -151,6 +166,10 @@ const hasChanges = computed(() => {
 })
 
 const startEditing = () => {
+  // The demographics form lives on the Overview section
+  if (activeSection.value !== 'overview') {
+    router.replace({ query: { ...route.query, tab: undefined } })
+  }
   isEditing.value = true
 }
 
@@ -289,6 +308,13 @@ const openDeleteDialog = () => {
         @manage="handleCaveManage"
       />
 
+      <PatientSectionNav
+        :active="activeSection"
+        :encounter-count="encounterStore.encounters.length"
+      />
+
+      <!-- Overview -->
+      <template v-if="activeSection === 'overview'">
       <div class="grid gap-6 md:grid-cols-2">
         <!-- Demographics Section -->
         <div class="rounded-lg border p-6">
@@ -418,21 +444,7 @@ const openDeleteDialog = () => {
         </div>
       </div>
 
-      <!-- Vital Signs Section -->
-      <div class="rounded-lg border p-6">
-        <VitalSignsPanel
-          :patient-id="patientId"
-          :patient-name="patientFullName"
-        />
-      </div>
 
-      <!-- Vaccinations Section -->
-      <div class="rounded-lg border p-6">
-        <VaccinationPanel :patient-id="patientId" />
-      </div>
-
-      <!-- Clinical Data -->
-      <div class="grid gap-4 md:grid-cols-2">
         <!-- Recent Encounters -->
         <div class="rounded-lg border p-6">
           <div class="flex items-center justify-between mb-4">
@@ -479,15 +491,6 @@ const openDeleteDialog = () => {
           </div>
         </div>
 
-        <div class="rounded-lg border p-6 opacity-50">
-          <h3 class="font-semibold">
-            Medications
-          </h3>
-          <p class="text-sm text-muted-foreground mt-1">
-            Coming soon
-          </p>
-        </div>
-      </div>
 
       <!-- Danger Zone (admin only) -->
       <div v-if="authStore.isAdmin" class="rounded-lg border border-destructive/50 p-6">
@@ -508,6 +511,75 @@ const openDeleteDialog = () => {
           </div>
         </div>
       </div>
+      </template>
+
+      <!-- Vital Signs -->
+      <div v-else-if="activeSection === 'vitals'" class="rounded-lg border p-6">
+        <VitalSignsPanel
+          :patient-id="patientId"
+          :patient-name="patientFullName"
+        />
+      </div>
+
+      <!-- Vaccinations -->
+      <div v-else-if="activeSection === 'vaccinations'" class="rounded-lg border p-6">
+        <VaccinationPanel :patient-id="patientId" />
+      </div>
+
+      <!-- Encounters -->
+      <div v-else-if="activeSection === 'encounters'" class="rounded-lg border p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold">
+            Encounters
+          </h2>
+          <button
+            class="inline-flex items-center justify-center rounded-md text-sm font-medium bg-primary text-primary-foreground h-9 px-3 hover:bg-primary/90"
+            @click="showEncounterDialog = true"
+          >
+            <Plus class="h-4 w-4 mr-1" />
+            New Encounter
+          </button>
+        </div>
+        <div v-if="encounterStore.loading" class="py-4 text-center text-muted-foreground">
+          <Loader2 class="h-4 w-4 animate-spin mx-auto mb-1" />
+        </div>
+        <div
+          v-else-if="encounterStore.error && encounterStore.encounters.length === 0"
+          class="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive flex items-center justify-between gap-4"
+          data-test="encounters-error"
+        >
+          <span>{{ encounterStore.error }}</span>
+          <button
+            class="shrink-0 rounded-md border border-input bg-background px-3 py-1 text-foreground hover:bg-accent"
+            @click="encounterStore.fetchEncounters(patientId)"
+          >
+            Retry
+          </button>
+        </div>
+        <p v-else-if="encounterStore.encounters.length === 0" class="text-sm text-muted-foreground">
+          No encounters yet
+        </p>
+        <ul v-else class="divide-y">
+          <li v-for="encounter in encounterStore.encounters" :key="encounter.id">
+            <RouterLink
+              :to="`/encounters/${encounter.id}`"
+              class="flex items-center justify-between gap-4 px-2 py-3 hover:bg-accent transition-colors rounded-md"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-medium">{{ formatEncounterType(encounter.type) }}</p>
+                <p class="text-xs text-muted-foreground truncate">
+                  {{ new Date(encounter.start_time).toLocaleString() }}
+                  <template v-if="encounter.provider_name"> · {{ encounter.provider_name }}</template>
+                  <template v-if="encounter.location"> · {{ encounter.location }}</template>
+                </p>
+              </div>
+              <span class="text-xs px-2 py-0.5 rounded-full shrink-0" :class="getStatusColor(encounter.status)">
+                {{ encounter.status }}
+              </span>
+            </RouterLink>
+          </li>
+        </ul>
+      </div>
     </div>
 
     <div
@@ -518,6 +590,15 @@ const openDeleteDialog = () => {
         Patient not found
       </p>
     </div>
+
+    <!-- Mounted on demand: the dialog loads the patient list, which must not race the patient fetch -->
+    <EncounterCreateDialog
+      v-if="showEncounterDialog"
+      :open="showEncounterDialog"
+      :patient-id="patientId"
+      @close="showEncounterDialog = false"
+      @created="handleEncounterCreated"
+    />
 
     <!-- CAVE Management Panel -->
     <CaveManagementPanel
