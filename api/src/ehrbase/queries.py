@@ -109,7 +109,8 @@ AND c/archetype_details/template_id/value = 'IDCR - Vital Signs Encounter.v1'
 # Get composition UIDs of all vaccination records for a patient
 VACCINATIONS_QUERY = """
 SELECT
-    c/uid/value as composition_uid
+    c/uid/value as composition_uid,
+    c/context/start_time/value as recorded_at
 FROM EHR e
 CONTAINS COMPOSITION c
 WHERE e/ehr_id/value = $ehr_id
