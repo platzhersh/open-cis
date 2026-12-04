@@ -301,13 +301,21 @@ describe('PatientDetailPage', () => {
       expect(button('Save Changes').attributes('disabled')).toBeDefined()
     })
 
-    // The same range check runs on the stored value, so a patient already recorded with a
-    // pre-1900 birth date cannot have anything else edited. Documents current behaviour.
-    it('currently blocks saving any change when the stored birth date is before 1900', async () => {
+    it('lets other fields be edited when the unchanged stored birth date is before 1900', async () => {
       mockServer({ patient: patientFixture({ birth_date: '1815-12-10' }) })
       await mountPage()
       await button('Edit').trigger('click')
       await field('edit_given_name').setValue('Augusta')
+      expect(button('Save Changes').attributes('disabled')).toBeUndefined()
+    })
+
+    it('still rejects a changed birth date that is before 1900', async () => {
+      mockServer({ patient: patientFixture({ birth_date: '1815-12-10' }) })
+      await mountPage()
+      await button('Edit').trigger('click')
+      await field('edit_birth_date').setValue('1800-01-01')
+      await field('edit_birth_date').trigger('blur')
+      expect(wrapper!.text()).toContain('Birth date must be after 1900')
       expect(button('Save Changes').attributes('disabled')).toBeDefined()
     })
 
@@ -333,18 +341,31 @@ describe('PatientDetailPage', () => {
       expect(wrapper!.find('#edit_given_name').exists()).toBe(false)
     })
 
-    // updatePatient reports failures through the shared store error, which the page renders in
-    // place of the whole patient view, so the edit form disappears and there is no retry.
-    // Documents current behaviour.
-    it('currently replaces the page with the error when saving fails', async () => {
+    it('keeps the edit form, shows the error inline and allows a retry when saving fails', async () => {
       await startEdit()
-      vi.mocked(api.patch).mockRejectedValue(new Error('Version conflict'))
+      vi.mocked(api.patch).mockRejectedValueOnce(new Error('Version conflict'))
       await field('edit_given_name').setValue('Augusta')
       await button('Save Changes').trigger('click')
       await flushPromises()
       expect(wrapper!.text()).toContain('Version conflict')
-      expect(wrapper!.find('#edit_given_name').exists()).toBe(false)
-      expect(wrapper!.find('h1').exists()).toBe(false)
+      expect(wrapper!.get('h1').text()).toBe('Ada Lovelace')
+      expect(valueOf('edit_given_name')).toBe('Augusta')
+
+      vi.mocked(api.patch).mockResolvedValue(patientFixture({ given_name: 'Augusta' }))
+      await button('Save Changes').trigger('click')
+      await flushPromises()
+      expect(wrapper!.get('h1').text()).toBe('Augusta Lovelace')
+      expect(wrapper!.text()).not.toContain('Version conflict')
+    })
+
+    it('does not show the loading screen while saving', async () => {
+      await startEdit()
+      vi.mocked(api.patch).mockReturnValue(new Promise(() => {}))
+      await field('edit_given_name').setValue('Augusta')
+      await button('Save Changes').trigger('click')
+      await flushPromises()
+      expect(wrapper!.text()).not.toContain('Loading patient...')
+      expect(wrapper!.find('#edit_given_name').exists()).toBe(true)
     })
 
     it('omits an emptied birth date from the payload', async () => {

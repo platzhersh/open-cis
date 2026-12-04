@@ -104,6 +104,9 @@ const validateName = (name: string | undefined, field: string): string | null =>
 
 const validateBirthDate = (date: string | undefined | null): string | null => {
   if (!date) return null
+  // An unchanged stored value is not re-validated, so a patient recorded with an
+  // out-of-range birth date can still have other fields edited
+  if (date === store.currentPatient?.birth_date) return null
   const parsed = new Date(date)
   if (isNaN(parsed.getTime())) return 'Invalid date format'
   if (parsed > new Date()) return 'Birth date cannot be in the future'
@@ -214,7 +217,7 @@ const openDeleteDialog = () => {
     </div>
 
     <div
-      v-if="store.loading"
+      v-if="store.loading && !store.currentPatient"
       class="text-center py-8"
     >
       <Loader2 class="h-5 w-5 animate-spin mx-auto mb-2 text-muted-foreground" />
@@ -224,7 +227,7 @@ const openDeleteDialog = () => {
     </div>
 
     <div
-      v-else-if="store.error"
+      v-else-if="store.error && !store.currentPatient"
       class="rounded-lg border border-destructive p-4"
     >
       <p class="text-destructive">
@@ -310,6 +313,10 @@ const openDeleteDialog = () => {
 
           <!-- Edit mode -->
           <div v-else class="space-y-4">
+            <div v-if="store.error" class="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+              {{ store.error }}
+            </div>
+
             <div class="space-y-2">
               <label for="edit_given_name" class="text-sm font-medium">
                 Given Name <span class="text-destructive">*</span>

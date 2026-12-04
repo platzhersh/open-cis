@@ -270,7 +270,7 @@ const getStatusLabel = (status: EncounterStatus): string => {
     </div>
 
     <div
-      v-if="encounterStore.loading"
+      v-if="encounterStore.loading && !encounterStore.currentEncounter"
       class="text-center py-8"
     >
       <p class="text-muted-foreground">
@@ -279,7 +279,7 @@ const getStatusLabel = (status: EncounterStatus): string => {
     </div>
 
     <div
-      v-else-if="encounterStore.error"
+      v-else-if="encounterStore.error && !encounterStore.currentEncounter"
       class="rounded-lg border border-destructive p-4"
     >
       <p class="text-destructive">
@@ -407,6 +407,10 @@ const getStatusLabel = (status: EncounterStatus): string => {
 
           <!-- Edit mode -->
           <div v-else class="space-y-4">
+            <div v-if="encounterStore.error" class="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+              {{ encounterStore.error }}
+            </div>
+
             <div class="space-y-2">
               <label for="edit_type" class="text-sm font-medium">
                 Type <span class="text-destructive">*</span>
