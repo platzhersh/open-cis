@@ -1,4 +1,4 @@
-"""Reset the demo environment to the standard demo seed (PRD-0013, ADR-0012).
+"""Reset the demo environment to the standard demo seed (PRD-0014, ADR-0012).
 
 Run as a Railway cron job:
 

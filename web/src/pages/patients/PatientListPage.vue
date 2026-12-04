@@ -1,16 +1,37 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
-import { Loader2 } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { Loader2, Search } from 'lucide-vue-next'
 import { usePatientStore } from '@/stores/patient'
+import { usePatientContextStore } from '@/stores/patientContext'
+import type { Patient } from '@/types'
 import PatientCreateDialog from '@/components/patients/PatientCreateDialog.vue'
 
 const store = usePatientStore()
-const showCreateDialog = ref(false)
+const context = usePatientContextStore()
+const route = useRoute()
+const router = useRouter()
+const showCreateDialog = ref(route.query.new === '1')
+const filter = ref('')
 
 onMounted(() => {
   store.fetchPatients()
 })
+
+const filtered = computed(() => {
+  const tokens = filter.value.toLowerCase().split(/[\s,]+/).filter(Boolean)
+  if (!tokens.length) return store.patients
+  return store.patients.filter((p) => {
+    const hay = `${p.given_name} ${p.family_name} ${p.mrn} ${p.birth_date ?? ''}`.toLowerCase()
+    return tokens.every((t) => hay.includes(t))
+  })
+})
+
+// Selecting a patient opens their context (tab) and switches into it
+const openPatient = (patient: Patient) => {
+  context.open(patient)
+  router.push(`/patients/${patient.id}`)
+}
 
 const handlePatientCreated = () => {
   showCreateDialog.value = false
@@ -41,6 +62,17 @@ const handlePatientCreated = () => {
       v-model:open="showCreateDialog"
       @created="handlePatientCreated"
     />
+
+    <div class="relative max-w-md">
+      <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <input
+        v-model="filter"
+        type="search"
+        data-test="patient-filter"
+        placeholder="Filter by name, MRN or birth date…"
+        class="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+    </div>
 
     <div
       v-if="store.loading"
@@ -73,14 +105,22 @@ const handlePatientCreated = () => {
       </p>
     </div>
 
+    <div
+      v-else-if="filtered.length === 0"
+      class="text-center py-8 text-muted-foreground"
+    >
+      No patients match "{{ filter }}"
+    </div>
+
     <template v-else>
     <!-- Mobile: Card layout -->
     <div class="space-y-3 md:hidden">
       <RouterLink
-        v-for="patient in store.patients"
+        v-for="patient in filtered"
         :key="patient.id"
         :to="`/patients/${patient.id}`"
         class="block rounded-lg border p-4 hover:bg-muted/50 transition-colors"
+        @click="context.open(patient)"
       >
         <div class="flex items-center justify-between">
           <div class="min-w-0">
@@ -120,9 +160,10 @@ const handlePatientCreated = () => {
           </thead>
           <tbody>
             <tr
-              v-for="patient in store.patients"
+              v-for="patient in filtered"
               :key="patient.id"
-              class="border-b hover:bg-muted/50 transition-colors"
+              class="border-b hover:bg-muted/50 transition-colors cursor-pointer"
+              @click="openPatient(patient)"
             >
               <td class="p-4 align-middle font-mono text-sm">
                 {{ patient.mrn }}
@@ -137,8 +178,9 @@ const handlePatientCreated = () => {
                 <RouterLink
                   :to="`/patients/${patient.id}`"
                   class="text-sm text-primary hover:underline"
+                  @click.stop="context.open(patient)"
                 >
-                  View
+                  Open
                 </RouterLink>
               </td>
             </tr>

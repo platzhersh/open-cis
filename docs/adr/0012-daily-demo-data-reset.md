@@ -10,7 +10,7 @@ Accepted
 
 The Railway staging deployment is used as a public demo. Visitors add and change data, so the demo
 drifts away from a known, presentable state. We want to reset it to a standard seed every 24 hours
-(see [PRD-0013](../prd/0013-demo-data-reset.md)).
+(see [PRD-0014](../prd/0014-demo-data-reset.md)).
 
 Clinical data lives in **two** stores:
 

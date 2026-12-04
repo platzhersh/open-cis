@@ -1,4 +1,4 @@
-# Railway config-as-code for the demo reset cron service (PRD-0013, ADR-0012).
+# Railway config-as-code for the demo reset cron service (PRD-0014, ADR-0012).
 # Point the cron service's "Config as code" path at /api/railway.reset.toml.
 # Required variables: DATABASE_URL, EHRBASE_URL, DEMO_RESET_ENABLED=true
 # (optional: EHRBASE_USER / EHRBASE_PASSWORD). EHRBase needs ADMINAPI_ACTIVE=true.

@@ -1,4 +1,4 @@
-"""Tests for the demo reset (PRD-0013)."""
+"""Tests for the demo reset (PRD-0014)."""
 
 import json
 from datetime import UTC, datetime

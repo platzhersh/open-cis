@@ -1,7 +1,7 @@
 """EHRBase Admin API helpers (physical deletion of EHRs).
 
 The openEHR REST API can only logically delete compositions, so the demo reset
-(PRD-0013) uses EHRBase's Admin API, which must be enabled on the EHRBase
+(PRD-0014) uses EHRBase's Admin API, which must be enabled on the EHRBase
 service with ``ADMINAPI_ACTIVE=true``. Admin API base path: ``/rest/admin``.
 """
 
