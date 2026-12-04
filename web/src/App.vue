@@ -14,7 +14,6 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const patientContext = usePatientContextStore()
-const showSearch = ref(false)
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 const showNav = computed(() => !route.meta.public)
@@ -38,7 +37,7 @@ watch(
 function onGlobalKeydown(e: KeyboardEvent) {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && showNav.value) {
     e.preventDefault()
-    showSearch.value = true
+    patientContext.searchOpen = true
   }
 }
 
@@ -102,7 +101,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
           type="button"
           data-test="open-patient-search"
           class="hidden h-9 w-72 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted md:flex"
-          @click="showSearch = true"
+          @click="patientContext.searchOpen = true"
         >
           <Search :size="14" />
           <span class="flex-1 text-left">Find patient…</span>
@@ -113,7 +112,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
           class="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-primary md:hidden"
           title="Find patient"
           aria-label="Find patient"
-          @click="showSearch = true"
+          @click="patientContext.searchOpen = true"
         >
           <Search :size="18" />
         </button>
@@ -158,8 +157,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
         </div>
       </div>
     </header>
-    <PatientTabs v-if="showNav" @search="showSearch = true" />
-    <PatientSearch v-if="showNav" v-model:open="showSearch" />
+    <PatientTabs v-if="showNav" @search="patientContext.searchOpen = true" />
+    <PatientSearch v-if="showNav" v-model:open="patientContext.searchOpen" />
     <main :class="showNav ? 'container py-6' : ''">
       <RouterView :key="route.fullPath" />
     </main>
