@@ -88,6 +88,9 @@ def test_seed_data_is_valid_for_the_real_schemas() -> None:
                 status=e.status,  # type: ignore[arg-type]
                 start_time=start,
                 end_time=start + e.duration if e.duration else None,
+                reason=e.reason,
+                provider_name=e.provider,
+                location=e.location,
             )
             if e.status == "finished":
                 assert e.duration is not None, f"{p.mrn}: finished encounter needs duration"
