@@ -40,7 +40,7 @@ async function startLogin() {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-background px-4">
+  <div class="flex-1 flex items-center justify-center bg-background px-4">
     <div class="w-full max-w-sm space-y-6">
       <!-- Logo & Title -->
       <div class="text-center space-y-2">

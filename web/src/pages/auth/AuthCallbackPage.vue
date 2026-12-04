@@ -60,7 +60,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-background px-4">
+  <div class="flex-1 flex items-center justify-center bg-background px-4">
     <div class="text-center space-y-4">
       <div v-if="!error">
         <Loader2 class="h-8 w-8 animate-spin mx-auto mb-4 text-muted-foreground" />

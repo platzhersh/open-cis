@@ -59,7 +59,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 </script>
 
 <template>
-  <div class="min-h-screen bg-background">
+  <div class="flex min-h-screen flex-col bg-background">
     <header v-if="showNav" class="border-b">
       <div class="container flex h-16 items-center justify-between px-4">
         <nav class="flex items-center space-x-6">
@@ -160,10 +160,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
     </header>
     <PatientTabs v-if="showNav" @search="showSearch = true" />
     <PatientSearch v-if="showNav" v-model:open="showSearch" />
-    <main :class="showNav ? 'container py-6' : ''">
+    <main :class="showNav ? 'container flex-1 py-6' : 'flex flex-1 flex-col'">
       <RouterView :key="route.fullPath" />
     </main>
-    <footer data-test="app-footer" class="border-t py-6 text-center text-xs text-muted-foreground">
+    <footer data-test="app-footer" class="mt-auto border-t py-6 text-center text-xs text-muted-foreground">
       <div class="container flex flex-col items-center justify-center gap-1 px-4 sm:flex-row sm:gap-3">
         <span>
           Created by
