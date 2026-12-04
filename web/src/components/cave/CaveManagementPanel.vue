@@ -230,7 +230,7 @@ function handleOpenChange(open: boolean) {
         </div>
 
         <!-- Error -->
-        <div v-else-if="store.error" class="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-center text-destructive">
+        <div v-else-if="store.error && store.entries.length === 0" class="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-center text-destructive">
           {{ store.error }}
         </div>
 

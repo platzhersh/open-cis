@@ -191,14 +191,11 @@ describe('EncounterCreateDialog', () => {
       expect(pageText()).not.toContain('Alan Turing')
     })
 
-    // When patientId is given but the patient list has not been loaded yet, the watcher cannot
-    // resolve the label, and loading the patients afterwards does not fill it in. The id is
-    // still used for submission, but the locked field is blank. Documents current behaviour.
-    it('currently leaves the locked patient field blank if patients load after mount', async () => {
+    it('fills the locked patient field once patients finish loading after mount', async () => {
       await mountDialog({ patientId: 'p-2' }, false)
       expect(api.get).toHaveBeenCalledWith('/api/patients')
       expect(usePatientStore().patients).toHaveLength(3)
-      expect(valueOf('patient')).toBe('')
+      expect(valueOf('patient')).toBe('Grace Hopper (MRN-002)')
       expect(field('patient').attributes('disabled')).toBeDefined()
     })
   })

@@ -207,6 +207,16 @@ describe('vitals store', () => {
       expect(store.error).toBe(msg)
     })
 
+    it('fetchRawComposition clears a stale error before a successful fetch', async () => {
+      const store = useVitalsStore()
+      vi.mocked(api.get).mockRejectedValueOnce(new Error('down'))
+      await store.fetchRawComposition('a', 'p')
+      expect(store.error).toBe('down')
+      vi.mocked(api.get).mockResolvedValueOnce({ format: 'FLAT', template_id: 't', composition: {} })
+      await store.fetchRawComposition('a', 'p')
+      expect(store.error).toBeNull()
+    })
+
     it('helpers surface the Error message and do not toggle loading', async () => {
       vi.mocked(api.get).mockRejectedValue(new Error('down'))
       const store = useVitalsStore()
