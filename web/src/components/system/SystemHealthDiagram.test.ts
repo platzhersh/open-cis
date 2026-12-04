@@ -184,13 +184,15 @@ describe('SystemHealthDiagram', () => {
       expect(api.text()).toContain('Unavailable')
     })
 
-    // Documents current behaviour: the mobile list collapses "partial" into red, while the
-    // desktop diagram shows it as yellow.
-    it('currently shows a partial OIDC / terminology status as red', () => {
-      const wrapper = mountDiagram({ oidc: oidc('partial'), terminology: terminology('partial') })
+    it.each([
+      ['ok', 'bg-green-500'],
+      ['partial', 'bg-yellow-500'],
+      ['error', 'bg-red-500'],
+    ] as const)('shows a %s OIDC / terminology status as %s, matching the desktop diagram', (status, color) => {
+      const wrapper = mountDiagram({ oidc: oidc(status), terminology: terminology(status) })
       const cards = mobile(wrapper).findAll('div.rounded-md')
-      expect(cards[5].get('span').classes()).toContain('bg-red-500')
-      expect(cards[6].get('span').classes()).toContain('bg-red-500')
+      expect(cards[5].get('span').classes()).toContain(color)
+      expect(cards[6].get('span').classes()).toContain(color)
     })
   })
 })
