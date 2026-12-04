@@ -14,7 +14,7 @@ dependencies = [
     "python-multipart>=0.0.6",
     "aiofiles>=23.2.0",
     "faker>=22.0.0",
-    "oehrpy>=0.18.0",
+    "oehrpy>=0.18.3",
     # fastapi 0.165.x calls opentelemetry get_logger() positionally; 1.46 made args keyword-only
     "opentelemetry-api<1.46",
     "python-jose[cryptography]>=3.3.0",

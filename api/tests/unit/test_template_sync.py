@@ -142,3 +142,26 @@ class TestSyncTemplateFetchFailure:
 
             assert result is True
             mock_client.upload_template.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# Template files must use the standard OPT 1.4 term definition form
+# ---------------------------------------------------------------------------
+
+
+def test_templates_use_standard_term_definitions() -> None:
+    """EHRBase 2.33 answers a nested ``<term_definitions language=...>`` upload with an HTTP 500.
+
+    OPT 1.4 has one ``<term_definitions code="...">`` per code;
+    scripts/convert_opt_term_definitions.py converts archetype-style files.
+    """
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+
+    tag = "{http://schemas.openehr.org/v1}term_definitions"
+    templates = sorted((Path(__file__).parent.parent.parent / "templates").glob("*.opt"))
+    assert templates
+    for path in templates:
+        for element in ET.parse(path).getroot().iter(tag):
+            assert element.get("language") is None, f"{path.name}: nested term_definitions"
+            assert element.get("code"), f"{path.name}: term_definitions without a code"
