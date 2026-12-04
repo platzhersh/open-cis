@@ -59,7 +59,9 @@ jobs:
       run: prisma db push --skip-generate
 
     - name: Validate Open CIS openEHR templates
-      run: oehrpy-validate-opt "templates/Open CIS - Adverse Reaction List.v1.opt"
+      run: |
+        oehrpy-validate-opt "templates/Open CIS - Adverse Reaction List.v1.opt"
+        oehrpy-validate-opt "templates/Open CIS - Medication List.v1.opt"
 
     # Third-party IDCR template: the validator reports many errors (e.g. RM type
     # names such as STRING/EVENT) although EHRBase accepts it. Advisory only.
