@@ -57,7 +57,10 @@ export const useMedicationStore = defineStore('medication', () => {
         const warnings = (e.details?.allergy_warnings ?? []) as AllergyWarning[]
         return { order: null, blockingWarnings: warnings }
       }
-      error.value = e instanceof Error ? e.message : 'Failed to create medication order'
+      // A late failure of another patient's write must not replace this patient's list with an error
+      if (currentPatientId === data.patient_id) {
+        error.value = e instanceof Error ? e.message : 'Failed to create medication order'
+      }
       return { order: null, blockingWarnings: [] }
     }
   }
@@ -72,7 +75,9 @@ export const useMedicationStore = defineStore('medication', () => {
       if (currentPatientId === patientId) await fetchMedications(patientId)
       return true
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Failed to stop medication'
+      if (currentPatientId === patientId) {
+        error.value = e instanceof Error ? e.message : 'Failed to stop medication'
+      }
       return false
     }
   }

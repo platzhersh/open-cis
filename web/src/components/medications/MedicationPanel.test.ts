@@ -290,4 +290,23 @@ describe('MedicationPanel', () => {
     expect(after).toBe(before)
     w.unmount()
   })
+
+  it('ignores a failed write of another patient', async () => {
+    const w = await mountPanel([order('a')])
+    let reject!: (e: unknown) => void
+    vi.mocked(api.post).mockReturnValueOnce(new Promise((_, r) => (reject = r)) as never)
+    await w.get('[data-test="stop-medication"]').trigger('click')
+    await flushPromises()
+    await fill('[data-test="stop-reason"]', 'x')
+    ;(document.body.querySelector('[data-test="stop-submit"]') as HTMLButtonElement).click()
+    await flushPromises()
+    vi.mocked(api.get).mockResolvedValue({ items: [order('b', { patient_id: 'p-2' })], total: 1 } as never)
+    await w.setProps({ patientId: 'p-2' })
+    await flushPromises()
+    reject(new Error('boom'))
+    await flushPromises()
+    expect(w.text()).not.toContain('boom')
+    expect(w.find('[data-test="active-list"]').exists()).toBe(true)
+    w.unmount()
+  })
 })
