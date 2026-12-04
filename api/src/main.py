@@ -15,6 +15,7 @@ from src.ehrbase.templates import ensure_templates_registered, warm_web_template
 from src.encounters.router import router as encounters_router
 from src.errors import (
     AllergyConflictError,
+    CompositionConflictError,
     CompositionNotFoundError,
     EHRBaseUnavailableError,
     EHRBaseValidationError,
@@ -137,6 +138,16 @@ async def allergy_conflict_handler(request: Request, exc: AllergyConflictError) 
         "error": "allergy_conflict",
         "message": exc.message,
         "details": exc.details,
+    })
+
+
+@app.exception_handler(CompositionConflictError)
+async def composition_conflict_handler(
+    request: Request, exc: CompositionConflictError
+) -> JSONResponse:
+    return JSONResponse(status_code=409, content={
+        "error": "composition_conflict",
+        "message": exc.message,
     })
 
 

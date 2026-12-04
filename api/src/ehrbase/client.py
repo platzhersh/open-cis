@@ -8,11 +8,12 @@ import logging
 from typing import Any
 
 import httpx
-from oehrpy.client import CompositionDeletedError, EHRBaseError
+from oehrpy.client import CompositionDeletedError, EHRBaseError, PreconditionFailedError
 from oehrpy.client import EHRBaseClient as OehrpyClient
 
 from src.config import settings
 from src.errors import (
+    CompositionConflictError,
     CompositionNotFoundError,
     EHRBaseUnavailableError,
     EHRBaseValidationError,
@@ -161,6 +162,11 @@ class EHRBaseClient:
                 template_id=template_id,
                 format=format,
             )
+        except PreconditionFailedError as e:
+            # Someone committed a newer version: tell the caller to refresh, not "CDR unavailable"
+            raise CompositionConflictError(
+                message="The composition was changed by someone else. Reload and try again."
+            ) from e
         except EHRBaseError as e:
             msg = str(e)
             logger.error("EHRBase update_composition failed: %s", msg)

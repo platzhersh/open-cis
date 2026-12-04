@@ -51,6 +51,15 @@ _KEYS = {
 }
 
 
+def derive_status(end_date: date | None, stopped: bool = False) -> MedicationStatus:
+    """The one status rule: stopped with a stop reason, completed once the end date has passed."""
+    if stopped:
+        return MedicationStatus.STOPPED
+    if end_date is not None and end_date < date.today():
+        return MedicationStatus.COMPLETED
+    return MedicationStatus.ACTIVE
+
+
 def _dt(d: date) -> str:
     return f"{d.isoformat()}T00:00:00Z"
 
@@ -140,12 +149,7 @@ def parse_medication_flat(
     route = find(k["route"])
     stop_reason = find(k["stop_reason"])
     end_date = date.fromisoformat(str(end)[:10]) if end else None
-    if stop_reason is not None:
-        status = MedicationStatus.STOPPED
-    elif end_date and end_date < date.today():
-        status = MedicationStatus.COMPLETED
-    else:
-        status = MedicationStatus.ACTIVE
+    status = derive_status(end_date, stopped=stop_reason is not None)
     return MedicationOrderResponse(
         composition_uid=composition_uid,
         patient_id=patient_id,

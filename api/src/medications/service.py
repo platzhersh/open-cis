@@ -7,11 +7,18 @@ from typing import Any
 from src.cave.service import cave_service
 from src.ehrbase.client import ehrbase_client
 from src.ehrbase.queries import MEDICATIONS_QUERY
-from src.errors import AllergyConflictError, CompositionNotFoundError, PatientNotFoundError
+from src.encounters.service import encounter_service
+from src.errors import (
+    AllergyConflictError,
+    CompositionNotFoundError,
+    EHRBaseValidationError,
+    PatientNotFoundError,
+)
 from src.medications.allergy import blocking, find_allergy_conflicts
 from src.medications.flat import (
     MEDICATION_TEMPLATE_ID,
     build_medication_flat,
+    derive_status,
     parse_medication_flat,
 )
 from src.medications.schemas import (
@@ -51,6 +58,14 @@ class MedicationService:
     ) -> MedicationOrderResponse:
         ehr_id = await self._ehr_id(data.patient_id)
 
+        if data.encounter_id:
+            encounter = await encounter_service.get_encounter(data.encounter_id)
+            if encounter is None or encounter.patient_id != data.patient_id:
+                raise EHRBaseValidationError(
+                    message="The encounter does not exist or belongs to another patient",
+                    details={"encounter_id": data.encounter_id},
+                )
+
         warnings = await self._allergy_warnings(data)
         blockers = blocking(warnings)
         if blockers and not data.acknowledge_allergy_warning:
@@ -72,7 +87,7 @@ class MedicationService:
             start_date=data.start_date,
             end_date=data.end_date,
             encounter_id=data.encounter_id,
-            status=MedicationStatus.ACTIVE,
+            status=derive_status(data.end_date),
             template_id=MEDICATION_TEMPLATE_ID,
         )
         created = await ehrbase_client.create_composition(
@@ -103,6 +118,15 @@ class MedicationService:
             items = [o for o in items if o.status is not MedicationStatus.ACTIVE]
         return MedicationListResponse(items=items, total=len(items))
 
+    async def _current_version(self, ehr_id: str, composition_uid: str) -> str:
+        """The latest version UID of the order that `composition_uid` (any version) belongs to."""
+        versioned = composition_uid.split("::")[0]
+        result = await ehrbase_client.execute_aql(MEDICATIONS_QUERY, parameters={"ehr_id": ehr_id})
+        for row in result.get("rows", []):
+            if str(row[0]).split("::")[0] == versioned:
+                return str(row[0])
+        raise CompositionNotFoundError(message=f"Medication order {composition_uid} not found")
+
     async def stop_medication(
         self,
         patient_id: str,
@@ -112,6 +136,10 @@ class MedicationService:
     ) -> MedicationOrderResponse:
         """Commit a new version of the order with status ``stopped`` and the reason."""
         ehr_id = await self._ehr_id(patient_id)
+        # The caller may hold a superseded version (e.g. a retry after a stop that succeeded):
+        # act on the current one so the retry returns the stopped order and the update's
+        # precondition is the version that is actually latest.
+        composition_uid = await self._current_version(ehr_id, composition_uid)
         flat = await ehrbase_client.get_composition_formatted(ehr_id, composition_uid, "FLAT")
         order = parse_medication_flat(flat, composition_uid, patient_id)
         if order is None:

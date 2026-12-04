@@ -24,19 +24,26 @@ const error = ref<string | null>(null)
 watch(
   () => props.open,
   (isOpen) => {
+    generation++ // invalidates a submission still in flight from an earlier opening
     if (isOpen) {
       reason.value = ''
       error.value = null
+      submitting.value = false
     }
   },
 )
 
+// Each opening is a new "generation"; a submission only touches the form it was started from
+let generation = 0
+
 async function submit() {
   const uid = props.order?.composition_uid
   if (!uid || !reason.value.trim() || submitting.value) return
+  const mine = generation
   submitting.value = true
   error.value = null
   const ok = await store.stopOrder(props.patientId, uid, reason.value.trim())
+  if (mine !== generation) return // the dialog was closed / reopened for another order meanwhile
   submitting.value = false
   if (ok) emit('update:open', false)
   else error.value = store.error ?? 'Failed to stop medication'

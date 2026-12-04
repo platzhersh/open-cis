@@ -3,7 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { Loader2, Plus } from 'lucide-vue-next'
 import { useMedicationStore } from '@/stores/medication'
 import { useAuthStore } from '@/stores/auth'
-import { formatDose, ROUTE_LABELS, type MedicationOrder, type MedicationStatus } from '@/types/medication'
+import {
+  formatDose,
+  ROUTE_LABELS,
+  type AllergyWarning,
+  type MedicationOrder,
+  type MedicationStatus,
+} from '@/types/medication'
 import MedicationOrderDialog from './MedicationOrderDialog.vue'
 import MedicationStopDialog from './MedicationStopDialog.vue'
 
@@ -15,10 +21,19 @@ const auth = useAuthStore()
 const showOrderDialog = ref(false)
 const stopTarget = ref<MedicationOrder | null>(null)
 const showStopDialog = ref(false)
+// Lower-criticality allergy matches do not block an order, but must not go unseen
+const notice = ref<{ medication: string; warnings: AllergyWarning[] } | null>(null)
+
+function onCreated(order: MedicationOrder) {
+  notice.value = order.allergy_warnings.length
+    ? { medication: order.medication_name, warnings: order.allergy_warnings }
+    : null
+}
 
 watch(
   () => props.patientId,
   (id) => {
+    notice.value = null
     store.clear()
     void store.fetchMedications(id)
   },
@@ -33,8 +48,10 @@ function openStop(order: MedicationOrder) {
   showStopDialog.value = true
 }
 
+/** Date-only values (YYYY-MM-DD) are calendar dates: parse them as local, not as a UTC instant. */
 function formatDate(iso: string): string {
-  const d = new Date(iso)
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(iso)
   return isNaN(d.getTime()) ? iso : d.toLocaleDateString()
 }
 
@@ -61,6 +78,23 @@ const STATUS_CLASS: Record<MedicationStatus, string> = {
         <Plus class="h-4 w-4 mr-1" />
         New order
       </button>
+    </div>
+
+    <div
+      v-if="notice"
+      class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200 flex items-start justify-between gap-4"
+      role="status"
+      data-test="allergy-notice"
+    >
+      <div>
+        <p class="font-medium">{{ notice.medication }} was ordered. Possible allergy / intolerance match:</p>
+        <ul class="list-disc pl-5">
+          <li v-for="w in notice.warnings" :key="w.cave_entry_id">
+            {{ w.substance }} ({{ w.criticality }} criticality)
+          </li>
+        </ul>
+      </div>
+      <button class="shrink-0 text-xs underline" @click="notice = null">Dismiss</button>
     </div>
 
     <div v-if="store.loading" class="py-4 text-center text-muted-foreground">
@@ -136,6 +170,7 @@ const STATUS_CLASS: Record<MedicationStatus, string> = {
       v-if="showOrderDialog"
       v-model:open="showOrderDialog"
       :patient-id="patientId"
+      @created="onCreated"
     />
     <MedicationStopDialog
       v-model:open="showStopDialog"

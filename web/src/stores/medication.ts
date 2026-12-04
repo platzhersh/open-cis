@@ -22,8 +22,11 @@ export const useMedicationStore = defineStore('medication', () => {
   const error = ref<string | null>(null)
   // Ignore responses of superseded requests so a quick patient switch cannot show the wrong chart
   let latestRequest = 0
+  // The patient whose list the store currently holds; a delayed write for another patient must not refresh it
+  let currentPatientId: string | null = null
 
   async function fetchMedications(patientId: string) {
+    currentPatientId = patientId
     const request = ++latestRequest
     loading.value = true
     error.value = null
@@ -47,7 +50,7 @@ export const useMedicationStore = defineStore('medication', () => {
     error.value = null
     try {
       const order = await api.post<MedicationOrder>('/api/medications', data)
-      await fetchMedications(data.patient_id)
+      if (currentPatientId === data.patient_id) await fetchMedications(data.patient_id)
       return { order, blockingWarnings: [] }
     } catch (e) {
       if (e instanceof ApiRequestError && e.status === 409) {
@@ -66,7 +69,7 @@ export const useMedicationStore = defineStore('medication', () => {
         `/api/medications/patient/${encodeURIComponent(patientId)}/${encodeURIComponent(compositionUid)}/stop`,
         { reason },
       )
-      await fetchMedications(patientId)
+      if (currentPatientId === patientId) await fetchMedications(patientId)
       return true
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Failed to stop medication'
@@ -85,6 +88,7 @@ export const useMedicationStore = defineStore('medication', () => {
 
   function clear() {
     latestRequest++
+    currentPatientId = null
     items.value = []
     loading.value = false
     error.value = null

@@ -38,6 +38,12 @@ class CompositionNotFoundError(OpenCISError):
     pass
 
 
+class CompositionConflictError(OpenCISError):
+    """The composition changed since it was read (optimistic-concurrency failure, HTTP 412)."""
+
+    pass
+
+
 class AllergyConflictError(OpenCISError):
     """A medication order conflicts with a high-criticality CAVE entry and was not acknowledged."""
 

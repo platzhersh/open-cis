@@ -18,16 +18,22 @@ import {
   type AllergyWarning,
   type DrugLookupItem,
   type MedicationCode,
+  type MedicationOrder,
   type MedicationRoute,
 } from '@/types/medication'
 
 const props = defineProps<{ open: boolean; patientId: string }>()
-const emit = defineEmits<{ 'update:open': [value: boolean]; created: [] }>()
+const emit = defineEmits<{ 'update:open': [value: boolean]; created: [order: MedicationOrder] }>()
 
 const store = useMedicationStore()
 const encounterStore = useEncounterStore()
 
-const today = () => new Date().toISOString().slice(0, 10)
+// Local calendar date (toISOString would give the UTC date, i.e. tomorrow in the evening west of UTC)
+function today(): string {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 
 const medicationName = ref('')
 const medicationCode = ref<MedicationCode | null>(null)
@@ -42,6 +48,8 @@ const encounterId = ref('')
 const acknowledged = ref(false)
 const blockingWarnings = ref<AllergyWarning[]>([])
 const suggestions = ref<DrugLookupItem[]>([])
+// Encounter choices are offered only once this patient's list was loaded successfully
+const encountersReady = ref(false)
 const submitting = ref(false)
 const formError = ref<string | null>(null)
 
@@ -66,8 +74,12 @@ watch(
     blockingWarnings.value = []
     suggestions.value = []
     formError.value = null
-    // Optional encounter link: offer this patient's encounters
-    void encounterStore.fetchEncounters(props.patientId)
+    // Optional encounter link: offer this patient's encounters, never a stale list of another patient
+    encountersReady.value = false
+    const patientId = props.patientId
+    void encounterStore.fetchEncounters(patientId).then(() => {
+      if (patientId === props.patientId && props.open) encountersReady.value = !encounterStore.error
+    })
   },
   { immediate: true },
 )
@@ -80,12 +92,12 @@ function onNameInput() {
   blockingWarnings.value = []
   acknowledged.value = false
   clearTimeout(lookupTimer)
+  const seq = ++lookupSeq // also invalidates a lookup still pending for the previous text
   const q = medicationName.value.trim()
   if (q.length < 2) {
     suggestions.value = []
     return
   }
-  const seq = ++lookupSeq
   lookupTimer = setTimeout(async () => {
     const items = await store.lookupDrugs(q)
     if (seq === lookupSeq) suggestions.value = items
@@ -97,7 +109,14 @@ function pick(item: DrugLookupItem) {
   medicationCode.value = { terminology: item.terminology, code: item.code, display: item.display }
   suggestions.value = []
   lookupSeq++
+  // A different medication: a warning (and its acknowledgement) shown for the old one no longer applies
+  blockingWarnings.value = []
+  acknowledged.value = false
 }
+
+const encounterChoices = computed(() =>
+  encountersReady.value ? encounterStore.encounters.filter((e) => e.patient_id === props.patientId) : [],
+)
 
 const doseNumber = computed(() => Number(dose.value))
 const canSubmit = computed(
@@ -116,6 +135,8 @@ async function submit() {
   if (!canSubmit.value || submitting.value) return
   submitting.value = true
   formError.value = null
+  const submittedName = medicationName.value.trim()
+  const submittedCode = medicationCode.value?.code ?? null
   const { order, blockingWarnings: warnings } = await store.createOrder({
     patient_id: props.patientId,
     medication_name: medicationName.value.trim(),
@@ -127,16 +148,20 @@ async function submit() {
     instructions: instructions.value.trim() || null,
     start_date: startDate.value,
     end_date: endDate.value || null,
-    encounter_id: encounterId.value || null,
+    encounter_id: encounterChoices.value.some((e) => e.id === encounterId.value) ? encounterId.value : null,
     acknowledge_allergy_warning: acknowledged.value,
   })
   submitting.value = false
   if (order) {
-    emit('created')
+    emit('created', order)
     emit('update:open', false)
   } else if (warnings.length > 0) {
-    blockingWarnings.value = warnings
-    acknowledged.value = false
+    // Only show the warning if it is still about the medication in the form: it was checked for the
+    // submitted one, so acknowledging it for an edited medication would skip that check
+    if (submittedName === medicationName.value.trim() && submittedCode === (medicationCode.value?.code ?? null)) {
+      blockingWarnings.value = warnings
+      acknowledged.value = false
+    }
   } else {
     formError.value = store.error ?? 'Failed to create medication order'
   }
@@ -242,7 +267,7 @@ const inputClass =
             <label for="med-encounter" class="text-sm font-medium">Encounter (optional)</label>
             <select id="med-encounter" v-model="encounterId" :class="inputClass" data-test="med-encounter">
               <option value="">Not linked</option>
-              <option v-for="e in encounterStore.encounters" :key="e.id" :value="e.id">
+              <option v-for="e in encounterChoices" :key="e.id" :value="e.id">
                 {{ new Date(e.start_time).toLocaleDateString() }} · {{ e.type }}
               </option>
             </select>

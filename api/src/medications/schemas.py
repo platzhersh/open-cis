@@ -2,8 +2,9 @@
 
 from datetime import date
 from enum import StrEnum
+from typing import Annotated
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 
 class MedicationRoute(StrEnum):
@@ -34,7 +35,7 @@ class MedicationOrderCreate(BaseModel):
     patient_id: str
     medication_name: str = Field(min_length=1, max_length=200)
     medication_code: MedicationCode | None = None
-    dose: float = Field(gt=0)
+    dose: float = Field(gt=0, allow_inf_nan=False)
     dose_unit: str = Field(min_length=1, max_length=30)
     frequency: str = Field(min_length=1, max_length=100)
     route: MedicationRoute | None = None
@@ -52,7 +53,8 @@ class MedicationOrderCreate(BaseModel):
 
 
 class MedicationStopRequest(BaseModel):
-    reason: str = Field(min_length=1, max_length=500)
+    # strip first so a blank (whitespace-only) reason is rejected
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class AllergyWarning(BaseModel):

@@ -193,6 +193,7 @@ def mocks():
         patch("src.medications.service.ehrbase_client") as ehr,
         patch("src.medications.service.cave_service") as cave_svc,
         patch("src.medications.service.terminology_client") as tx,
+        patch("src.medications.service.encounter_service") as enc,
     ):
         ehr.create_composition = AsyncMock(return_value={"compositionUid": "uid-1::sys::1"})
         ehr.update_composition = AsyncMock(return_value={"compositionUid": "uid-1::sys::2"})
@@ -200,7 +201,8 @@ def mocks():
         ehr.get_composition_formatted = AsyncMock()
         cave_svc.get_cave_summary = AsyncMock(return_value=SimpleNamespace(entries=[]))
         tx.expand = AsyncMock(return_value={})
-        yield SimpleNamespace(find=find, ehr=ehr, cave=cave_svc, tx=tx)
+        enc.get_encounter = AsyncMock(return_value=SimpleNamespace(patient_id="p-1"))
+        yield SimpleNamespace(find=find, ehr=ehr, cave=cave_svc, tx=tx, enc=enc)
 
 
 class TestCreate:
@@ -280,6 +282,7 @@ class TestListAndStop:
 
     @pytest.mark.asyncio
     async def test_stop_commits_a_new_version(self, mocks):
+        mocks.ehr.execute_aql.return_value = {"rows": [["uid-1::sys::1", "t"]]}
         mocks.ehr.get_composition_formatted.return_value = self._stored()
         result = await MedicationService().stop_medication("p-1", "uid-1::sys::1", "adverse effect")
         assert result.status is MedicationStatus.STOPPED
@@ -292,6 +295,7 @@ class TestListAndStop:
 
     @pytest.mark.asyncio
     async def test_stopping_twice_is_a_no_op(self, mocks):
+        mocks.ehr.execute_aql.return_value = {"rows": [["uid-1::sys::1", "t"]]}
         mocks.ehr.get_composition_formatted.return_value = self._stored(
             status=MedicationStatus.STOPPED, stop_reason="x"
         )
@@ -299,7 +303,28 @@ class TestListAndStop:
         mocks.ehr.update_composition.assert_not_awaited()
 
     @pytest.mark.asyncio
+    async def test_retry_with_a_superseded_version_returns_the_stopped_order(self, mocks):
+        # The first stop committed ::2; the client retries with the ::1 it still holds
+        mocks.ehr.execute_aql.return_value = {"rows": [["uid-1::sys::2", "t"]]}
+        mocks.ehr.get_composition_formatted.return_value = self._stored(
+            status=MedicationStatus.STOPPED, stop_reason="adverse effect"
+        )
+        result = await MedicationService().stop_medication("p-1", "uid-1::sys::1", "adverse effect")
+        assert result.status is MedicationStatus.STOPPED
+        assert result.composition_uid == "uid-1::sys::2"
+        mocks.ehr.update_composition.assert_not_awaited()
+        assert mocks.ehr.get_composition_formatted.await_args.args[1] == "uid-1::sys::2"
+
+    @pytest.mark.asyncio
+    async def test_stop_uses_the_latest_version_as_precondition(self, mocks):
+        mocks.ehr.execute_aql.return_value = {"rows": [["uid-1::sys::3", "t"]]}
+        mocks.ehr.get_composition_formatted.return_value = self._stored()
+        await MedicationService().stop_medication("p-1", "uid-1::sys::1", "x")
+        assert mocks.ehr.update_composition.await_args.kwargs["composition_uid"] == "uid-1::sys::3"
+
+    @pytest.mark.asyncio
     async def test_stop_of_a_non_order_composition(self, mocks):
+        mocks.ehr.execute_aql.return_value = {"rows": [["uid-9::sys::1", "t"]]}
         mocks.ehr.get_composition_formatted.return_value = {"x": "y"}
         with pytest.raises(CompositionNotFoundError):
             await MedicationService().stop_medication("p-1", "uid-9::sys::1", "r")
@@ -448,3 +473,63 @@ class TestTemplateConformance:
             / f"{MEDICATION_TEMPLATE_ID}.opt"
         ).read_text(encoding="utf-8")
         assert "<rm_type_name>DV_CODED_TEXT</rm_type_name>" in text
+
+
+class TestReviewFixes:
+    def test_non_finite_dose_is_rejected(self):
+        for bad in (float("inf"), float("nan")):
+            with pytest.raises(ValidationError):
+                create_data(dose=bad)
+
+    def test_blank_stop_reason_is_rejected(self):
+        from src.medications.schemas import MedicationStopRequest
+
+        with pytest.raises(ValidationError):
+            MedicationStopRequest(reason="   ")
+        assert MedicationStopRequest(reason="  adverse effect ").reason == "adverse effect"
+
+    @pytest.mark.asyncio
+    async def test_an_already_expired_order_is_completed_on_creation(self, mocks):
+        data = create_data(
+            start_date=date.today() - timedelta(days=5), end_date=date.today() - timedelta(days=2)
+        )
+        result = await MedicationService().create_medication_order(data)
+        assert result.status is MedicationStatus.COMPLETED
+
+    @pytest.mark.asyncio
+    async def test_another_patients_encounter_is_rejected(self, mocks):
+        from src.errors import EHRBaseValidationError
+
+        mocks.enc.get_encounter.return_value = SimpleNamespace(patient_id="someone-else")
+        with pytest.raises(EHRBaseValidationError):
+            await MedicationService().create_medication_order(create_data(encounter_id="e-1"))
+        mocks.ehr.create_composition.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_unknown_encounter_is_rejected(self, mocks):
+        from src.errors import EHRBaseValidationError
+
+        mocks.enc.get_encounter.return_value = None
+        with pytest.raises(EHRBaseValidationError):
+            await MedicationService().create_medication_order(create_data(encounter_id="nope"))
+
+    @pytest.mark.asyncio
+    async def test_own_encounter_is_accepted(self, mocks):
+        result = await MedicationService().create_medication_order(create_data(encounter_id="e-1"))
+        assert result.encounter_id == "e-1"
+
+    @pytest.mark.asyncio
+    async def test_a_412_on_update_is_a_conflict_not_unavailability(self):
+        from unittest.mock import MagicMock
+
+        from oehrpy.client import PreconditionFailedError
+
+        from src.ehrbase.client import EHRBaseClient
+        from src.errors import CompositionConflictError
+
+        client = EHRBaseClient()
+        inner = MagicMock()
+        inner.update_composition = AsyncMock(side_effect=PreconditionFailedError("412"))
+        client._ensure_connected = AsyncMock(return_value=inner)  # type: ignore[method-assign]
+        with pytest.raises(CompositionConflictError):
+            await client.update_composition("ehr", "uid::sys::1", "t", {})
