@@ -4,12 +4,13 @@ Model (PRD-0013, ADR-0012): one COMPOSITION per order holding an
 ``openEHR-EHR-INSTRUCTION.medication_order.v3`` activity. The template is assembled from CKM
 archetypes by ``scripts/build_medication_opt.py`` (see ``api/templates``).
 
-The ids below follow EHRBase's naming rule (snake_case of the node's English text) applied to
-that OPT. They have NOT been checked against EHRBase's web template yet; all ids live in
-``_KEYS`` so a correction is a one-place change. Parsing is suffix-based so it tolerates a
-different prefix. Per the FLAT rules in CLAUDE.md: DV_TEXT / DV_DATE_TIME use the bare path
-(no ``|value``), DV_CODED_TEXT uses ``|code`` / ``|value`` / ``|terminology``, DV_QUANTITY uses
-``|magnitude`` / ``|unit``.
+The ids were checked against the web template and FLAT example that EHRBase 2.33 (the public
+sandbox) generated for this OPT (2026-12-04). All ids live in ``_KEYS``. Parsing is suffix-based
+so it tolerates a different prefix. FLAT rules (CLAUDE.md): DV_TEXT / DV_DATE_TIME use the bare
+path, DV_CODED_TEXT uses ``|code`` / ``|value`` / ``|terminology``, DV_QUANTITY uses
+``|magnitude`` / ``|unit``. The medication item accepts DV_TEXT *and* DV_CODED_TEXT, which
+EHRBase exposes as one coded node: a picked drug is ``|code``/``|value``/``|terminology``,
+free text is ``|other``.
 
 Where the archetype has no native slot, the mapping is:
 - status: not stored. An order is *stopped* when it carries a stop criterion (the reason).
@@ -35,12 +36,13 @@ DIRECTION = f"{ORDER}/therapeutic_direction:0"
 DOSAGE = f"{DIRECTION}/dosage:0"
 
 ENCOUNTER_IDENTIFIER_TYPE = "encounter"
+ACTION_ARCHETYPE_ID = "openEHR-EHR-ACTION.medication.v1"
 
 _KEYS = {
     "medicine": f"{ORDER}/medication_item",
     "dose": f"{DOSAGE}/dose",
-    "frequency": f"{DOSAGE}/timing_daily:0/timing_description",
-    "route": f"{ORDER}/route",
+    "frequency": f"{DOSAGE}/timing_-_daily:0/timing_description",
+    "route": f"{ORDER}/route:0",
     "instructions": f"{ORDER}/additional_instruction:0",
     "start": f"{ORDER}/order_details/order_start_date_time",
     "end": f"{ORDER}/order_details/order_stop_date_time",
@@ -79,7 +81,8 @@ def build_medication_flat(
         f"{INSTRUCTION}/narrative": (
             f"{order.medication_name} {order.dose:g} {order.dose_unit} {order.frequency}"
         ),
-        f"{ORDER}/timing|value": "R1",  # ACTIVITY.timing is mandatory; real timing is in the dosage
+        f"{ORDER}/action_archetype_id": ACTION_ARCHETYPE_ID,  # mandatory
+        f"{ORDER}/timing": "R1",  # ACTIVITY.timing (DV_PARSABLE); the real timing is in the dosage
         f"{ORDER}/timing|formalism": "timing",
         f"{k['dose']}|magnitude": order.dose,
         f"{k['dose']}|unit": order.dose_unit,
@@ -92,7 +95,7 @@ def build_medication_flat(
         flat[f"{k['medicine']}|value"] = c.display or order.medication_name
         flat[f"{k['medicine']}|terminology"] = c.terminology
     else:
-        flat[k["medicine"]] = order.medication_name
+        flat[f"{k['medicine']}|other"] = order.medication_name
     if order.route:
         flat[k["route"]] = order.route.value
     if order.instructions:
@@ -124,7 +127,11 @@ def parse_medication_flat(
 
     k = _KEYS
     code = find(f"{k['medicine']}|code")
-    name = find(f"{k['medicine']}|value") if code is not None else find(k["medicine"])
+    name = (
+        find(f"{k['medicine']}|value")
+        if code is not None
+        else find(f"{k['medicine']}|other") or find(k["medicine"])
+    )
     magnitude = find(f"{k['dose']}|magnitude")
     start = find(k["start"]) or find("start_time")
     if name is None or magnitude is None or start is None:

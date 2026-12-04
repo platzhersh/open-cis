@@ -49,6 +49,7 @@ class TestTerminologyClientLookup:
     @pytest.mark.asyncio
     async def test_lookup_returns_display(self):
         """Test that lookup extracts display from FHIR Parameters response."""
+
         def mock_handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(
                 200,
@@ -108,6 +109,7 @@ class TestTerminologyClientLookup:
     @pytest.mark.asyncio
     async def test_lookup_returns_none_on_404(self):
         """Test that lookup returns None for unknown codes."""
+
         def mock_handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(404, json={"resourceType": "OperationOutcome"})
 
@@ -124,6 +126,7 @@ class TestTerminologyClientLookup:
     @pytest.mark.asyncio
     async def test_lookup_returns_none_on_network_error(self):
         """Test that lookup fails silently on network errors."""
+
         def mock_handler(request: httpx.Request) -> httpx.Response:
             raise httpx.ConnectError("Connection refused")
 

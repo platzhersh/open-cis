@@ -122,10 +122,11 @@ class TestFlat:
         assert parsed.status is MedicationStatus.ACTIVE
         assert parsed.composition_uid == "uid::sys::1"
 
-    def test_free_text_uses_bare_path_and_coded_uses_suffixes(self):
+    def test_free_text_uses_other_and_coded_uses_suffixes(self):
+        # EHRBase exposes the DV_TEXT/DV_CODED_TEXT medication item as one coded node
         free = build_medication_flat(order())
-        assert any(k.endswith("/medication_item") for k in free)
-        assert not any(k.endswith("/medication_item|value") for k in free)  # DV_TEXT: no |value
+        assert any(k.endswith("/medication_item|other") for k in free)
+        assert not any(k.endswith("/medication_item|code") for k in free)
         coded = build_medication_flat(
             order(
                 medication_code=MedicationCode(
@@ -135,7 +136,14 @@ class TestFlat:
         )
         assert any(k.endswith("/medication_item|code") for k in coded)
         assert any(k.endswith("/medication_item|terminology") for k in coded)
-        assert not any(k.endswith("/medication_item") for k in coded)
+        assert not any(k.endswith("/medication_item|other") for k in coded)
+
+    def test_mandatory_activity_fields_are_present(self):
+        flat = build_medication_flat(order())
+        assert flat["medication_list/medication_order:0/order:0/action_archetype_id"].startswith(
+            "openEHR-EHR-ACTION."
+        )
+        assert flat["medication_list/medication_order:0/order:0/timing"] == "R1"
 
     def test_round_trip_coded(self):
         code = MedicationCode(
@@ -367,14 +375,16 @@ def _opt_paths() -> set[str]:
     out: set[str] = set()
 
     def snake(text: str) -> str:
-        return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
+        return re.sub(
+            r"[ /]", "_", text.lower()
+        )  # EHRBase keeps e.g. the hyphen of "Timing - daily"
 
     def terms(node: ET.Element) -> dict[str, str]:
         found: dict[str, str] = {}
-        for item in node.find(ns + "term_definitions") or []:
-            for sub in item:
+        for term in node.findall(ns + "term_definitions"):
+            for sub in term:
                 if sub.get("id") == "text":
-                    found[item.get("code") or ""] = sub.text or ""
+                    found[term.get("code") or ""] = sub.text or ""
         return found
 
     def walk(node: ET.Element, prefix: str, local: dict[str, str]) -> None:

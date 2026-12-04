@@ -402,16 +402,14 @@
                             <archetype_id>
                               <value>openEHR-EHR-CLUSTER.timing_daily.v1</value>
                             </archetype_id>
-                            <term_definitions language="en">
-                              <items code="at0000">
-                                <items id="text">Timing - daily</items>
-                                <items id="description">Structured information about the intended timing of a therapeutic or diagnostic activity within any 24 hour period.</items>
-                              </items>
-                              <items code="at0027">
-                                <items id="text">Timing description</items>
-                                <items id="description">Text description of the daily timing. This element is intended to allow implementers to use the structures for different timings without necessarily specifying the timings in a structured way.</items>
-                                <items id="comment">For example: "Take morning and evening".</items>
-                              </items>
+                            <term_definitions code="at0000">
+                              <items id="text">Timing - daily</items>
+                              <items id="description">Structured information about the intended timing of a therapeutic or diagnostic activity within any 24 hour period.</items>
+                            </term_definitions>
+                            <term_definitions code="at0027">
+                              <items id="text">Timing description</items>
+                              <items id="description">Text description of the daily timing. This element is intended to allow implementers to use the structures for different timings without necessarily specifying the timings in a structured way.</items>
+                              <items id="comment">For example: "Take morning and evening".</items>
                             </term_definitions>
                           </children>
                           <cardinality>
@@ -428,22 +426,20 @@
                         <archetype_id>
                           <value>openEHR-EHR-CLUSTER.dosage.v2</value>
                         </archetype_id>
-                        <term_definitions language="en">
-                          <items code="at0000">
-                            <items id="text">Dosage</items>
-                            <items id="description">The combination of a medication amount and administration timing for a single day, in the context of a medication order or medication management.</items>
-                            <items id="comment">For example: '2 tablets at 6pm' or '20 mg three times per day'. Please note: this cluster allows multiple occurrences to enable representation of a complete set of dose patterns for a single dose direction.</items>
-                          </items>
-                          <items code="at0037">
-                            <items id="text">Daily timing</items>
-                            <items id="description">Structured details about the timing pattern for a single day.</items>
-                            <items id="comment">For example: 'in the morning', 'at 0600, 1400, 2100'.</items>
-                          </items>
-                          <items code="at0144">
-                            <items id="text">Dose</items>
-                            <items id="description">The amount of medication administered at one time.</items>
-                            <items id="comment">For example: 1 mg, 1.5 ml, 0.125 g; or 1-2 ml, 12.5-20.5 mg.</items>
-                          </items>
+                        <term_definitions code="at0000">
+                          <items id="text">Dosage</items>
+                          <items id="description">The combination of a medication amount and administration timing for a single day, in the context of a medication order or medication management.</items>
+                          <items id="comment">For example: '2 tablets at 6pm' or '20 mg three times per day'. Please note: this cluster allows multiple occurrences to enable representation of a complete set of dose patterns for a single dose direction.</items>
+                        </term_definitions>
+                        <term_definitions code="at0037">
+                          <items id="text">Daily timing</items>
+                          <items id="description">Structured details about the timing pattern for a single day.</items>
+                          <items id="comment">For example: 'in the morning', 'at 0600, 1400, 2100'.</items>
+                        </term_definitions>
+                        <term_definitions code="at0144">
+                          <items id="text">Dose</items>
+                          <items id="description">The amount of medication administered at one time.</items>
+                          <items id="comment">For example: 1 mg, 1.5 ml, 0.125 g; or 1-2 ml, 12.5-20.5 mg.</items>
                         </term_definitions>
                       </children>
                       <cardinality>
@@ -460,15 +456,13 @@
                     <archetype_id>
                       <value>openEHR-EHR-CLUSTER.therapeutic_direction.v1</value>
                     </archetype_id>
-                    <term_definitions language="en">
-                      <items code="at0000">
-                        <items id="text">Therapeutic direction</items>
-                        <items id="description">Structured details of a single therapeutic direction for an ordered item, such as a medication or blood transfusion order.</items>
-                      </items>
-                      <items code="at0176">
-                        <items id="text">Dosage</items>
-                        <items id="description">The combination of a medication dose and administration timing for a single day.</items>
-                      </items>
+                    <term_definitions code="at0000">
+                      <items id="text">Therapeutic direction</items>
+                      <items id="description">Structured details of a single therapeutic direction for an ordered item, such as a medication or blood transfusion order.</items>
+                    </term_definitions>
+                    <term_definitions code="at0176">
+                      <items id="text">Dosage</items>
+                      <items id="description">The combination of a medication dose and administration timing for a single day.</items>
                     </term_definitions>
                   </children>
                   <children xsi:type="C_COMPLEX_OBJECT">
@@ -745,66 +739,64 @@
         <archetype_id>
           <value>openEHR-EHR-INSTRUCTION.medication_order.v3</value>
         </archetype_id>
-        <term_definitions language="en">
-          <items code="at0000">
-            <items id="text">Medication order</items>
-            <items id="description">An order for a medication, vaccine, nutritional product or other therapeutic item for an identified individual.</items>
-          </items>
-          <items code="at0001">
-            <items id="text">Order</items>
-            <items id="description">Details of the requested order.</items>
-          </items>
-          <items code="at0002">
-            <items id="text">Tree</items>
-            <items id="description">@ internal @</items>
-          </items>
-          <items code="at0004">
-            <items id="text">Order identifier</items>
-            <items id="description">Unique identifier for the medication order.</items>
-            <items id="comment">This data element allows for multiple occurrences to be defined more explicitly at run-time, if required.</items>
-          </items>
-          <items code="at0005">
-            <items id="text">Tree</items>
-            <items id="description">@ internal @</items>
-          </items>
-          <items code="at0012">
-            <items id="text">Order start date/time</items>
-            <items id="description">The date and optional time to commence use of the ordered item.</items>
-          </items>
-          <items code="at0013">
-            <items id="text">Order stop date/time</items>
-            <items id="description">The date and optional time when it is planned to cease use of the ordered item.</items>
-          </items>
-          <items code="at0016">
-            <items id="text">Order stop criterion</items>
-            <items id="description">A condition which, when met, requires the cessation of administration or use.</items>
-            <items id="comment">For example: 'Stop after symptoms disappear''.</items>
-          </items>
-          <items code="at0044">
-            <items id="text">Additional instruction</items>
-            <items id="description">An additional instruction on how to use or store the ordered item.</items>
-            <items id="comment">For example: precautions as 'take with food', 'Avoid grapefruit', 'Dissolve in water', 'store in a cool, dry place'. This data element allows multiple occurrences and should be coded with a reference terminology, where possible.</items>
-          </items>
-          <items code="at0070">
-            <items id="text">Medication item</items>
-            <items id="description">Name of the medication, vaccine or other therapeutic/prescribable item being ordered.</items>
-            <items id="comment">Depending on the prescribing context this field could be used for either generic- or product-based prescribing. This data field can be used to record tightly bound orders of different medications when they are prescribed as a single pack. It is strongly recommended that the 'Medication item' be coded with a terminology capable of triggering decision support, where possible. The extent of coding may vary from the simple name of the medication item through to structured details about the actual medication pack to be used. Free text entry should only be used if there is no appropriate terminology available.</items>
-          </items>
-          <items code="at0091">
-            <items id="text">Route</items>
-            <items id="description">The route by which the ordered item is to be administered into the subject's body.</items>
-            <items id="comment">For example: 'oral', 'intravenous', or 'topical'.
+        <term_definitions code="at0000">
+          <items id="text">Medication order</items>
+          <items id="description">An order for a medication, vaccine, nutritional product or other therapeutic item for an identified individual.</items>
+        </term_definitions>
+        <term_definitions code="at0001">
+          <items id="text">Order</items>
+          <items id="description">Details of the requested order.</items>
+        </term_definitions>
+        <term_definitions code="at0002">
+          <items id="text">Tree</items>
+          <items id="description">@ internal @</items>
+        </term_definitions>
+        <term_definitions code="at0004">
+          <items id="text">Order identifier</items>
+          <items id="description">Unique identifier for the medication order.</items>
+          <items id="comment">This data element allows for multiple occurrences to be defined more explicitly at run-time, if required.</items>
+        </term_definitions>
+        <term_definitions code="at0005">
+          <items id="text">Tree</items>
+          <items id="description">@ internal @</items>
+        </term_definitions>
+        <term_definitions code="at0012">
+          <items id="text">Order start date/time</items>
+          <items id="description">The date and optional time to commence use of the ordered item.</items>
+        </term_definitions>
+        <term_definitions code="at0013">
+          <items id="text">Order stop date/time</items>
+          <items id="description">The date and optional time when it is planned to cease use of the ordered item.</items>
+        </term_definitions>
+        <term_definitions code="at0016">
+          <items id="text">Order stop criterion</items>
+          <items id="description">A condition which, when met, requires the cessation of administration or use.</items>
+          <items id="comment">For example: 'Stop after symptoms disappear''.</items>
+        </term_definitions>
+        <term_definitions code="at0044">
+          <items id="text">Additional instruction</items>
+          <items id="description">An additional instruction on how to use or store the ordered item.</items>
+          <items id="comment">For example: precautions as 'take with food', 'Avoid grapefruit', 'Dissolve in water', 'store in a cool, dry place'. This data element allows multiple occurrences and should be coded with a reference terminology, where possible.</items>
+        </term_definitions>
+        <term_definitions code="at0070">
+          <items id="text">Medication item</items>
+          <items id="description">Name of the medication, vaccine or other therapeutic/prescribable item being ordered.</items>
+          <items id="comment">Depending on the prescribing context this field could be used for either generic- or product-based prescribing. This data field can be used to record tightly bound orders of different medications when they are prescribed as a single pack. It is strongly recommended that the 'Medication item' be coded with a terminology capable of triggering decision support, where possible. The extent of coding may vary from the simple name of the medication item through to structured details about the actual medication pack to be used. Free text entry should only be used if there is no appropriate terminology available.</items>
+        </term_definitions>
+        <term_definitions code="at0091">
+          <items id="text">Route</items>
+          <items id="description">The route by which the ordered item is to be administered into the subject's body.</items>
+          <items id="comment">For example: 'oral', 'intravenous', or 'topical'.
 Coding of the route with a terminology is preferred, where possible. Multiple potential routes may be specified.</items>
-          </items>
-          <items code="at0113">
-            <items id="text">Order details</items>
-            <items id="description">Details about the whole medication order.</items>
-          </items>
-          <items code="at0177">
-            <items id="text">Structured dose and timing directions</items>
-            <items id="description">Details of structured dose and timing directions.</items>
-            <items id="comment">This SLOT has been designed to be used with the CLUSTER.therapeutic_direction archetype to enable recording of a complex set of dosage and timing directions. While it's possible to use other CLUSTER archetypes within this SLOT, it's strongly advised to do so only when predictable queryability is not a priority.</items>
-          </items>
+        </term_definitions>
+        <term_definitions code="at0113">
+          <items id="text">Order details</items>
+          <items id="description">Details about the whole medication order.</items>
+        </term_definitions>
+        <term_definitions code="at0177">
+          <items id="text">Structured dose and timing directions</items>
+          <items id="description">Details of structured dose and timing directions.</items>
+          <items id="comment">This SLOT has been designed to be used with the CLUSTER.therapeutic_direction archetype to enable recording of a complex set of dosage and timing directions. While it's possible to use other CLUSTER archetypes within this SLOT, it's strongly advised to do so only when predictable queryability is not a priority.</items>
         </term_definitions>
       </children>
       <cardinality>
@@ -824,11 +816,9 @@ Coding of the route with a terminology is preferred, where possible. Multiple po
     <template_id>
       <value>Open CIS - Medication List.v1</value>
     </template_id>
-    <term_definitions language="en">
-      <items code="at0000">
-        <items id="text">Medication list</items>
-        <items id="description">A persistent and versioned list of medicines for an individual.</items>
-      </items>
+    <term_definitions code="at0000">
+      <items id="text">Medication list</items>
+      <items id="description">A persistent and versioned list of medicines for an individual.</items>
     </term_definitions>
   </definition>
 </template>

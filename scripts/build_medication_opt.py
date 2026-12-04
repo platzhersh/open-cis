@@ -129,9 +129,13 @@ def as_root(archetype: ET.Element, template_id: str | None = None) -> ET.Element
     if template_id:
         tid = ET.SubElement(node, q("template_id"))
         ET.SubElement(tid, q("value")).text = template_id
+    # OPT 1.4 form: one <term_definitions code="at0000"> per code (the archetype XML nests them
+    # as <term_definitions language="en"><items code=...>, which EHRBase 2.33 rejects with a 500)
     for terms in archetype.find(q("ontology")).findall(q("term_definitions")):
         if terms.get("language") == "en":
-            node.append(copy.deepcopy(terms))
+            for item in terms:
+                node.append(ET.Element(q("term_definitions"), {"code": item.get("code")}))
+                node[-1].extend(copy.deepcopy(list(item)))
     return node
 
 

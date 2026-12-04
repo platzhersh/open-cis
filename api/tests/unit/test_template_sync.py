@@ -133,9 +133,7 @@ class TestSyncTemplateFetchFailure:
     @pytest.mark.asyncio
     async def test_fetch_failure_falls_back_to_upload(self):
         with patch("src.ehrbase.templates.ehrbase_client") as mock_client:
-            mock_client.get_template_opt = AsyncMock(
-                side_effect=Exception("Connection refused")
-            )
+            mock_client.get_template_opt = AsyncMock(side_effect=Exception("Connection refused"))
             mock_client.upload_template = AsyncMock(
                 return_value={"template_id": "Test.v1", "status": "uploaded"}
             )
