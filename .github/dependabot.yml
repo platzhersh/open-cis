@@ -4,6 +4,9 @@ updates:
     directory: "/web"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
     allow:
       - dependency-type: "direct"
 
@@ -11,6 +14,9 @@ updates:
     directory: "/api"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
     allow:
       - dependency-type: "direct"
 
@@ -18,3 +24,6 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
