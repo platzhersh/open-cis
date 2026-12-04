@@ -1,6 +1,5 @@
 """Tests for EHRBase client."""
 
-
 import pytest
 
 from src.ehrbase.client import EHRBaseClient

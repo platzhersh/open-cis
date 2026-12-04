@@ -8,11 +8,12 @@ import logging
 from typing import Any
 
 import httpx
-from oehrpy.client import CompositionDeletedError, EHRBaseError
+from oehrpy.client import CompositionDeletedError, EHRBaseError, PreconditionFailedError
 from oehrpy.client import EHRBaseClient as OehrpyClient
 
 from src.config import settings
 from src.errors import (
+    CompositionConflictError,
     CompositionNotFoundError,
     EHRBaseUnavailableError,
     EHRBaseValidationError,
@@ -136,6 +137,50 @@ class EHRBaseClient:
             "uid": {"value": result.uid},
             "compositionUid": result.uid,
         }
+
+    async def update_composition(
+        self,
+        ehr_id: str,
+        composition_uid: str,
+        template_id: str,
+        composition: dict[str, Any],
+        format: str = "FLAT",
+    ) -> dict[str, Any]:
+        """Commit a new version of a composition (history is preserved by EHRBase).
+
+        ``composition_uid`` is the full version UID (``uuid::system::n``) of the
+        version being replaced; it is sent as the optimistic-concurrency precondition.
+        """
+        client = await self._ensure_connected()
+        versioned_uid = composition_uid.split("::")[0]
+        try:
+            result = await client.update_composition(
+                ehr_id=ehr_id,
+                versioned_object_uid=versioned_uid,
+                preceding_version_uid=composition_uid,
+                composition=composition,
+                template_id=template_id,
+                format=format,
+            )
+        except PreconditionFailedError as e:
+            # Someone committed a newer version: tell the caller to refresh, not "CDR unavailable"
+            raise CompositionConflictError(
+                message="The composition was changed by someone else. Reload and try again."
+            ) from e
+        except EHRBaseError as e:
+            msg = str(e)
+            logger.error("EHRBase update_composition failed: %s", msg)
+            if _is_validation_error(msg):
+                raise EHRBaseValidationError(
+                    message=f"EHRBase rejected the composition: {msg}",
+                    details={"template_id": template_id, "format": format},
+                ) from e
+            raise EHRBaseUnavailableError(message=f"EHRBase error: {msg}") from e
+        except (httpx.RequestError, OSError) as e:
+            raise EHRBaseUnavailableError(
+                message="Cannot connect to EHRBase. Is it running?"
+            ) from e
+        return {"uid": {"value": result.uid}, "compositionUid": result.uid}
 
     async def get_composition(self, ehr_id: str, composition_uid: str) -> dict[str, Any]:
         """Get a composition by UID in default format."""

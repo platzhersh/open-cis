@@ -26,10 +26,7 @@ async def client():
     """Create an async test client with auth bypassed (CLINICIAN role)."""
     mock_user = _make_mock_user("CLINICIAN")
     app.dependency_overrides[get_current_user] = lambda: mock_user
-    async with AsyncClient(
-        transport=ASGITransport(app=app),
-        base_url="http://test"
-    ) as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.pop(get_current_user, None)
 
@@ -39,10 +36,7 @@ async def admin_client():
     """Create an async test client with ADMIN role."""
     mock_user = _make_mock_user("ADMIN")
     app.dependency_overrides[get_current_user] = lambda: mock_user
-    async with AsyncClient(
-        transport=ASGITransport(app=app),
-        base_url="http://test"
-    ) as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.pop(get_current_user, None)
 
@@ -62,5 +56,5 @@ def sample_patient_data():
         "mrn": "TEST-001",
         "given_name": "John",
         "family_name": "Doe",
-        "birth_date": "1990-01-15"
+        "birth_date": "1990-01-15",
     }

@@ -37,6 +37,7 @@ _web_template_cache_status: dict[str, bool] = {}
 REQUIRED_TEMPLATES = [
     "IDCR - Vital Signs Encounter.v1",
     "Open CIS - Adverse Reaction List.v1",
+    "Open CIS - Medication List.v1",
 ]
 
 
