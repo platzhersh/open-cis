@@ -205,8 +205,7 @@ const formatDateTime = (dateStr: string | null): string => {
   return new Date(dateStr).toLocaleString()
 }
 
-const calculateDuration = (startTime: string, endTime: string | null): string => {
-  if (!endTime) return 'Ongoing'
+const calculateDuration = (startTime: string, endTime: string): string => {
   const start = new Date(startTime)
   const end = new Date(endTime)
   const diffMs = end.getTime() - start.getTime()
