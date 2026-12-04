@@ -295,13 +295,11 @@ describe('CaveEntryDialog', () => {
       expect(original.reactions[0].manifestation).toBe('Urticaria')
     })
 
-    // The onset-date input is editable in edit mode, but the update payload has no onset field,
-    // so a change there is silently dropped. Documents current behaviour.
-    it('currently ignores a changed onset date when saving an edit', async () => {
+    // The update API has no onset field, so the input is read-only when editing.
+    it('disables the onset date when editing', async () => {
       await openDialog(entry())
       vi.mocked(api.patch).mockResolvedValue(entry())
-      expect(field('onset-date').attributes('disabled')).toBeUndefined()
-      await field('onset-date').setValue('2001-01-01')
+      expect(field('onset-date').attributes('disabled')).toBeDefined()
       await screen().get('form').trigger('submit')
       await flushPromises()
       const payload = vi.mocked(api.patch).mock.calls[0][1] as Record<string, unknown>

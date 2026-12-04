@@ -288,17 +288,14 @@ describe('CaveManagementPanel', () => {
       expect(wrapper!.emitted('updated')).toBeUndefined()
     })
 
-    // Both error blocks render when an action fails while entries exist: the first sits in the
-    // same v-else-if chain as the list, so the entries disappear and the message appears twice.
-    // Documents current behaviour.
-    it('currently hides the entries and shows the error twice when an action fails', async () => {
+    it('keeps the entries visible and shows the error once when an action fails', async () => {
       mockServer([entry('1', { substance: 'Latex' })])
       await openPanel()
       vi.mocked(api.delete).mockRejectedValue(new Error('forbidden'))
       await button('Delete').trigger('click')
       await flushPromises()
-      expect(pageText().match(/forbidden/g)).toHaveLength(2)
-      expect(pageText()).not.toContain('Latex')
+      expect(pageText().match(/forbidden/g)).toHaveLength(1)
+      expect(pageText()).toContain('Latex')
     })
   })
 

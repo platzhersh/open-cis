@@ -82,6 +82,7 @@ export const useVitalsStore = defineStore('vitals', () => {
     patientId: string,
     format: 'FLAT' | 'STRUCTURED' = 'FLAT'
   ): Promise<RawComposition | null> {
+    error.value = null
     try {
       return await api.get<RawComposition>(
         `/api/observations/openehr/compositions/${encodeURIComponent(compositionUid)}`,

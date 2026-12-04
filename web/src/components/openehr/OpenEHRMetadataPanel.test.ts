@@ -227,14 +227,12 @@ describe('OpenEHRMetadataPanel', () => {
       expect(screen().find('pre').exists()).toBe(false)
     })
 
-    // The vitals store catches its own errors and returns null, so the component's
-    // "Failed to load openEHR data" banner and Retry button are unreachable today.
-    // Documents current behaviour.
-    it('currently never shows the error banner or Retry button', async () => {
+    it('shows the error banner and a Retry button when the composition fails to load', async () => {
       mockServer({ composition: new Error('boom') })
       await mountPanel()
-      expect(pageText()).not.toContain('Failed to load openEHR data')
-      expect(screen().findAll('button').some((b) => b.text() === 'Retry')).toBe(false)
+      expect(pageText()).toContain('Failed to load openEHR data')
+      expect(pageText()).toContain('boom')
+      expect(screen().findAll('button').some((b) => b.text() === 'Retry')).toBe(true)
     })
   })
 

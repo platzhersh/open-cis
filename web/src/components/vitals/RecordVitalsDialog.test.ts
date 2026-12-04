@@ -131,10 +131,7 @@ describe('RecordVitalsDialog', () => {
       expect(pageText()).toContain('Loading encounters...')
     })
 
-    // The encounter store catches its own errors (it sets `error` and never throws), so the
-    // component's "Failed to load encounters" + Retry branch is unreachable today; a failed
-    // load is indistinguishable from "no encounters". This documents the current behaviour.
-    it('currently reports a failed load as "no active encounters"', async () => {
+    it('reports a failed load with the store error instead of "no active encounters"', async () => {
       vi.mocked(api.get).mockRejectedValue(new Error('network down'))
       wrapper = mount(RecordVitalsDialog, {
         props: { open: false, patientId: 'p-1' },
@@ -142,8 +139,9 @@ describe('RecordVitalsDialog', () => {
       })
       await wrapper.setProps({ open: true })
       await flushPromises()
-      expect(pageText()).toContain('No active encounters found')
-      expect(pageText()).not.toContain('Failed to load encounters')
+      expect(pageText()).toContain('Failed to load encounters')
+      expect(pageText()).toContain('network down')
+      expect(pageText()).not.toContain('No active encounters found')
     })
   })
 

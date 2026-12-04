@@ -42,6 +42,10 @@ async function loadData() {
     // Only update if this is still the latest request
     if (currentRequestId === requestId) {
       rawComposition.value = composition
+      // The store swallows request errors and returns null
+      if (!composition) {
+        error.value = store.error ?? 'Failed to load openEHR data'
+      }
     }
 
     const archetypesToFetch = props.reading.openehr_metadata.archetype_ids.filter(

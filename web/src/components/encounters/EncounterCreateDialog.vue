@@ -141,16 +141,18 @@ watch(() => form.value.status, (newStatus) => {
 })
 
 // Watch for patientId prop changes
-watch(() => props.patientId, (newPatientId) => {
-  if (newPatientId) {
-    form.value.patient_id = newPatientId
-    const patient = patientStore.patients.find(p => p.id === newPatientId)
-    if (patient) {
-      selectedPatient.value = patient
-      patientSearchQuery.value = `${patient.given_name} ${patient.family_name} (${patient.mrn})`
-    }
+function applyPresetPatient() {
+  if (!props.patientId) return
+  form.value.patient_id = props.patientId
+  const patient = patientStore.patients.find(p => p.id === props.patientId)
+  if (patient) {
+    selectedPatient.value = patient
+    patientSearchQuery.value = `${patient.given_name} ${patient.family_name} (${patient.mrn})`
   }
-}, { immediate: true })
+}
+
+// Re-run when the prop changes or the patient list finishes loading
+watch([() => props.patientId, () => patientStore.patients], applyPresetPatient, { immediate: true })
 
 // Validate field
 const validateField = (field: keyof EncounterCreate | 'all') => {
@@ -248,14 +250,7 @@ const resetForm = () => {
   showPatientDropdown.value = false
 
   // Re-apply patientId prop if present
-  if (props.patientId) {
-    form.value.patient_id = props.patientId
-    const patient = patientStore.patients.find(p => p.id === props.patientId)
-    if (patient) {
-      selectedPatient.value = patient
-      patientSearchQuery.value = `${patient.given_name} ${patient.family_name} (${patient.mrn})`
-    }
-  }
+  applyPresetPatient()
 }
 
 // Handle dialog close

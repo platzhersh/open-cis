@@ -254,6 +254,8 @@ function handleOpenChange(open: boolean) {
               id="onset-date"
               v-model="onsetDate"
               type="date"
+              :disabled="isEditing"
+              :title="isEditing ? 'Onset date cannot be changed after the entry is created' : undefined"
               :max="new Date().toISOString().split('T')[0]"
               class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             />

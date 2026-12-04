@@ -47,6 +47,12 @@ async function loadEncounters() {
   try {
     await encounterStore.fetchEncounters(props.patientId)
 
+    // The store swallows request errors and exposes them via `error`
+    if (encounterStore.error) {
+      encountersError.value = encounterStore.error
+      return
+    }
+
     // Auto-select if there's exactly one active encounter
     if (availableEncounters.value.length === 1) {
       selectedEncounterId.value = availableEncounters.value[0].id
