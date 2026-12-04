@@ -152,8 +152,8 @@ class TestSyncTemplateFetchFailure:
 def test_templates_use_standard_term_definitions() -> None:
     """EHRBase 2.33 answers a nested ``<term_definitions language=...>`` upload with an HTTP 500.
 
-    OPT 1.4 has one ``<term_definitions code="...">`` per code; scripts/convert_opt_term_definitions.py
-    converts archetype-style files.
+    OPT 1.4 has one ``<term_definitions code="...">`` per code;
+    scripts/convert_opt_term_definitions.py converts archetype-style files.
     """
     import xml.etree.ElementTree as ET
     from pathlib import Path
