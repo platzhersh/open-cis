@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import PatientListPage from './PatientListPage.vue'
@@ -10,6 +10,9 @@ import type { Patient } from '@/types'
 vi.mock('@/lib/api', () => ({
   api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
+
+// Wrappers are attached to document.body, so tear them down after every test
+enableAutoUnmount(afterEach)
 
 const patient = (id: string, over: Partial<Patient> = {}): Patient => ({
   id,

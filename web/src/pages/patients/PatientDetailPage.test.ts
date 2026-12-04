@@ -492,7 +492,7 @@ describe('PatientDetailPage', () => {
       await screen().get('#delete_confirm_mrn').setValue('MRN-001')
       await dialogButton('Delete Patient').trigger('click')
       await flushPromises()
-      expect(pageText()).toContain('Cannot delete')
+      expect(screen().get('[role="dialog"]').text()).toContain('Cannot delete')
       expect(push).not.toHaveBeenCalled()
     })
   })
