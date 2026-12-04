@@ -58,7 +58,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 </script>
 
 <template>
-  <div class="min-h-screen bg-background">
+  <div class="flex min-h-screen flex-col bg-background">
     <header v-if="showNav" class="border-b">
       <div class="container flex h-16 items-center justify-between px-4">
         <nav class="flex items-center space-x-6">
@@ -159,8 +159,35 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
     </header>
     <PatientTabs v-if="showNav" @search="patientContext.searchOpen = true" />
     <PatientSearch v-if="showNav" v-model:open="patientContext.searchOpen" />
-    <main :class="showNav ? 'container py-6' : ''">
+    <main :class="showNav ? 'container flex-1 py-6' : 'flex flex-1 flex-col'">
       <RouterView :key="route.path" />
     </main>
+    <footer data-test="app-footer" class="mt-auto border-t py-6 text-center text-xs text-muted-foreground">
+      <div class="container flex flex-col items-center justify-center gap-1 px-4 sm:flex-row sm:gap-3">
+        <span>
+          Created by
+          <a
+            href="https://www.platzh1rsch.ch/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
+          >Christian Glatthard</a>
+        </span>
+        <span class="hidden sm:inline" aria-hidden="true">·</span>
+        <a
+          href="https://medium.com/@platzh1rsch/building-open-cis-a-minimal-clinical-information-system-on-openehr-7d3c5d75bae8"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline-offset-4 hover:text-primary hover:underline"
+        >Read the article series</a>
+        <span class="hidden sm:inline" aria-hidden="true">·</span>
+        <a
+          href="https://www.platzh1rsch.ch/#open-cis"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline-offset-4 hover:text-primary hover:underline"
+        >Project page</a>
+      </div>
+    </footer>
   </div>
 </template>
