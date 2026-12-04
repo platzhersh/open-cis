@@ -197,13 +197,13 @@ function oidcHostname(section: OidcSection): string {
           { name: 'App Database', status: healthChecks.data.database.status, desc: 'PostgreSQL', label: statusLabel(healthChecks.data.database) },
           { name: 'EHRBase', status: healthChecks.data.ehrbase.status, desc: 'openEHR CDR', label: statusLabel(healthChecks.data.ehrbase) },
           { name: 'EHRBase DB', status: healthChecks.data.ehrbase.status, desc: 'PostgreSQL', label: statusLabel(healthChecks.data.ehrbase) },
-          { name: 'OIDC Provider', status: oidc.status === 'ok' ? 'ok' as const : 'error' as const, desc: oidcHostname(oidc), label: oidcLabel(oidc) },
-          { name: 'Terminology', status: terminology.status === 'ok' ? 'ok' as const : 'error' as const, desc: terminologyHostname(terminology), label: terminologyLabel(terminology) },
+          { name: 'OIDC Provider', status: oidc.status, color: oidcStatusColor(oidc.status), desc: oidcHostname(oidc), label: oidcLabel(oidc) },
+          { name: 'Terminology', status: terminology.status, color: terminologyStatusColor(terminology.status), desc: terminologyHostname(terminology), label: terminologyLabel(terminology) },
         ]"
         :key="item.name"
         class="flex items-center gap-2 rounded-md border px-4 py-3"
       >
-        <span class="h-2.5 w-2.5 rounded-full shrink-0" :class="statusColor(item.status)" />
+        <span class="h-2.5 w-2.5 rounded-full shrink-0" :class="item.color ?? statusColor(item.status)" />
         <div class="flex-1">
           <p class="text-sm font-medium">{{ item.name }}</p>
           <p class="text-xs text-muted-foreground">{{ item.desc }}</p>
